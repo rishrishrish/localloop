@@ -2050,9 +2050,6 @@ nav .signup:hover {
     font-size: 13px;
     padding: 9px 12px;
   }
-  nav.guestNav .login {
-    margin-right: 78px;
-  }
   nav.guestNav .merchant {
     flex-direction: row;
     font-size: 12px;
@@ -2102,9 +2099,6 @@ nav .signup:hover {
   nav.guestNav .signup {
     padding: 8px;
     font-size: 12px;
-  }
-  nav.guestNav .login {
-    margin-right: 63px;
   }
 }
 .card .free {
@@ -5650,62 +5644,6 @@ header nav.siteNav .signup:hover {
 }
 
 /* Guest mobile minimal header */
-@media (max-width: 740px) {
-  header nav.siteNav.guestNav {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-areas:
-      "logo auth"
-      "loc merch";
-    gap: 6px 8px;
-    padding: 8px 0 9px;
-    min-height: 0;
-  }
-  .guestNav .navLead,
-  .guestNav .navGuest {
-    display: contents;
-  }
-  .guestNav .logo {
-    grid-area: logo;
-    justify-self: start;
-    font-size: 22px;
-    gap: 6px;
-  }
-  .guestNav .logo svg {
-    width: 32px;
-    height: 30px;
-  }
-  .guestNav .loc {
-    grid-area: loc;
-    justify-self: start;
-    padding: 4px 8px 4px 0;
-    font-size: 12.5px;
-  }
-  .guestNav .loc::before {
-    display: none;
-  }
-  .guestNav .merchant {
-    grid-area: merch;
-    justify-self: end;
-    padding: 5px 10px;
-    font-size: 12px;
-    border: 0;
-    background: #1728470a;
-  }
-  .guestNav .login {
-    grid-area: auth;
-    justify-self: end;
-    margin-right: 76px;
-    padding: 6px 10px;
-    font-size: 12.5px;
-  }
-  .guestNav .signup {
-    grid-area: auth;
-    justify-self: end;
-    padding: 7px 14px;
-    font-size: 12.5px;
-  }
-}
 @media (max-width: 360px) {
   header nav.siteNav.memberNav .loc {
     max-width: 118px;
@@ -5724,3 +5662,84 @@ header nav.siteNav .signup:hover {
 .progressLine{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-left:5px solid #167059;flex-shrink:0}
 #cartLink:not([hidden]){margin-block:12px}
 .bookingList .row{flex-wrap:wrap}
+
+/* Shared workspace rhythm */
+main:is(.orders,.messages,.merchantDesk) {
+  --page-title: clamp(28px, 6vw, 36px);
+  padding-top: clamp(20px, 4vw, 32px);
+}
+main:is(.orders,.messages) > .tools {
+  margin: 0 0 20px;
+}
+main:is(.orders,.messages) > .tools h2,
+main.merchantDesk .deskTitle h2 {
+  margin: 0;
+  font: 760 var(--page-title)/1.12 var(--display);
+  letter-spacing: -.04em;
+}
+main .quiet {
+  width: min(100%, 420px);
+  margin: 0 auto;
+  padding-top: 12px;
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+main .quiet .street {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.4;
+}
+main .quiet p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+main .bookingList:has(> .quiet) { display: block; }
+header nav.siteNav .loc span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+header nav.siteNav .loc i { flex: none; }
+header nav.siteNav .logo { letter-spacing: -.042em; }
+@media (max-width: 960px) {
+  body:has(header nav.memberNav) main { padding-bottom: 16px; }
+  body:has(header nav.memberNav) #siteFooter {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  header nav.siteNav:is(.memberNav,.guestNav) .logo {
+    font-size: clamp(18px,5.4vw,23px);
+    gap: 6px;
+  }
+  header nav.siteNav:is(.memberNav,.guestNav) .logo svg {
+    width: clamp(25px,7.5vw,32px);
+    height: 30px;
+  }
+  header nav.siteNav.memberNav .navLead { min-width: 0; }
+  header nav.siteNav.memberNav .loc {min-width:0; padding: 8px; gap:4px;}
+}
+@media (max-width: 740px) {
+  header nav.siteNav.guestNav {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    grid-template-areas: "brand login signup" "location shops shops";
+    align-items:center;
+    gap: 4px 6px;
+    padding: 8px 0 3px;
+    min-height: 0;
+  }
+  .guestNav :is(.navLead,.navGuest) {display:contents}
+  header nav.siteNav.guestNav .logo { grid-area:brand; justify-self:start; }
+  header nav.siteNav.guestNav .login {grid-area:login; padding: 0 8px;}
+  header nav.siteNav.guestNav .signup {grid-area:signup; padding: 0 14px;}
+  header nav.siteNav.guestNav :is(.login,.signup) {font-size:13px; min-height:38px}
+  header nav.siteNav.guestNav :is(.loc,.merchant) {
+    padding: 0; border:0; background:transparent;
+    min-height:40px; gap:5px; font-size:13px;
+  }
+  header nav.siteNav.guestNav .loc {grid-area:location;justify-self:start;max-width:100%}
+  header nav.siteNav.guestNav .loc::before {display:none}
+  header nav.siteNav.guestNav .merchant {grid-area:shops;justify-self:end;color:var(--p)}
+}

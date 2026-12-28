@@ -885,7 +885,7 @@ function navigation() {
   const place = owner
     ? `<span class="workspaceBadge">${icon("store")}<span>Business</span></span>`
     : btn(
-      locationLabel() + icon("chevron-down"),
+      "<span>" + esc(locationLabel()) + "</span>" + icon("chevron-down"),
       "locationBox()",
       "loc",
       "map-pin",
@@ -2345,9 +2345,6 @@ function jumpFooterCat(i) {
 function renderFooter() {
   const el = $("#siteFooter");
   if (!el) return;
-  const hide = page === 1;
-  el.hidden = hide;
-  if (hide) return;
   const modeKey = `${account ? 1 : 0}:${owner}`;
   if (el.dataset.mode === modeKey) return;
   el.dataset.mode = modeKey;
