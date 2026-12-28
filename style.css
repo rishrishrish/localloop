@@ -5765,3 +5765,64 @@ header nav.siteNav .logo { letter-spacing: -.042em; }
     transition: color 160ms ease, background-color 160ms ease;
   }
 }
+
+/* Customer pages share the merchant counter's type and illustration scale. */
+main .customerHome .intro small {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .055em;
+  color: #674321;
+  margin-bottom: 12px;
+}
+body .hero.customerHome h1 {
+  font-size: clamp(36px, 5vw, 60px);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+main:is(.messages,.orders) .deskTitle h2 {
+  font: 760 var(--page-title)/1.12 var(--display);
+  letter-spacing: -.04em;
+  margin: 0;
+}
+main:not(.merchantDesk) > .deskTitle { margin-bottom: 16px; }
+.customerWelcome {
+  background: #ffedbb;
+  border-radius: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: clamp(22px, 4vw, 54px);
+  gap: 24px;
+}
+.customerWelcome .deskTitle {
+  display: block;
+  padding: 0;
+  background: none;
+}
+.customerWelcome .deskTitle p {
+  color: #41465c;
+  font-size: 16px;
+  line-height: 1.45;
+  margin: 12px 0 18px;
+  max-width: 26ch;
+  text-wrap: balance;
+}
+.customerWelcome img {
+  width: min(100%, 460px);
+  aspect-ratio: 1.92;
+  object-fit: contain;
+  justify-self: center;
+}
+@media (max-width: 740px) {
+  .customerWelcome { grid-template-columns: 1fr; gap: 18px; }
+  .customerWelcome img { width: min(100%, 340px); }
+  .customerWelcome .deskTitle p { font-size: 15px; max-width: 26ch; min-height: 2.9em; }
+}
+@media (max-width: 960px) {
+  /* Reserve the bottom dock and safe area below the message composer. */
+  body:has(header nav.memberNav) main.messages:not(.merchantDesk) .inbox {
+    height: calc(100dvh - 270px - env(safe-area-inset-bottom));
+  }
+}

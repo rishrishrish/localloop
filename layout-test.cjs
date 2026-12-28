@@ -21,14 +21,14 @@ const { chromium } = require("playwright"),
       let previous;
       for (const tab of [1, 2]) {
         await p.evaluate((tab) => go(tab), tab);
-        await p.waitForSelector(".quiet");
+        await p.waitForSelector(".customerWelcome");
         await p.waitForTimeout(350);
         const current = await p.evaluate(() =>
           [
-            ".tools h2",
-            ".quiet img",
-            ".quiet p",
-            ".quiet button",
+            ".deskTitle h2",
+            ".customerWelcome img",
+            ".customerWelcome p",
+            ".customerWelcome button",
             "#siteFooter",
           ].map((selector) => {
             const el = document.querySelector(selector),

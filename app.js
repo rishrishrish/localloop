@@ -463,6 +463,7 @@ const motifs = [
   '<path fill="#fff5cb" d="M7 23q3-12 12-11 6-9 13 1 7 0 9 10Z"/><path fill="#168873" d="M3 22h42Q40 41 24 41T3 22Z"/><path d="m28 17 13-14M16 42h16M5 28h38"/>',
   '<path fill="#fa99ad" d="M15 21h18l6 6v15H9V27Z"/><path fill="#ffda79" d="M19 12h10v9H19z"/><rect x="14" y="5" width="20" height="9" rx="3" fill="#f06449"/><circle cx="24" cy="31" r="6" fill="#fff7df"/>',
   '<path fill="#f9bf47" d="M4 14 24 4l20 10v20L24 44 4 34Z"/><path fill="#fff1c6" d="m4 14 20 10 20-10-20-10Z"/><path d="M24 24v20M14 9l20 10v8"/>',
+  '<path fill="#ff7048" d="M20 16h18a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6v6l-9-6h-9a6 6 0 0 1-6-6V22a6 6 0 0 1 6-6Z"/><path fill="#fffaf0" d="M10 5h18a7 7 0 0 1 7 7v10a7 7 0 0 1-7 7H17l-9 7v-7a6 6 0 0 1-5-6V12a7 7 0 0 1 7-7Z"/><path stroke-width="3" d="M12 17h.1m7 0h.1m7 0h.1"/>',
 ];
 function emblem(i) {
   return `<svg aria-hidden="true" viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="#172847" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${motifs[i] || motifs[10]}</svg>`;
@@ -946,7 +947,7 @@ function render() {
   if (page === 1) return inbox();
   if (page === 2) return bookings(false);
   if (owner) return listings(false);
-  main.innerHTML = `<section class=hero>${art}<div class=intro><h1>Just around<br>the corner.</h1><p>Free delivery from local shops in your locality.</p><form class=search onsubmit="event.preventDefault();results();document.querySelector('.tools').scrollIntoView({behavior:'smooth',block:'start'})">${icon("search")}<input aria-label="Search" type=search placeholder="Search shops or items" value="${esc(q)}" oninput="q=this.value;results()"><button class=primary>Search</button></form></div></section>
+  main.innerHTML = `<section class="hero ${account ? "customerHome" : ""}">${art}<div class=intro>${account ? customerGreeting() : "<h1>Just around<br>the corner.</h1><p>Free delivery from local shops in your locality.</p>"}<form class=search onsubmit="event.preventDefault();results();document.querySelector('.tools').scrollIntoView({behavior:'smooth',block:'start'})">${icon("search")}<input aria-label="Search" type=search placeholder="Search shops or items" value="${esc(q)}" oninput="q=this.value;results()"><button class=primary>Search</button></form></div></section>
 <div class="catsWrap">
   <div class="catsRailOuter">
     <div class="cats">${cats.map((a, i) => btn(emblem(i) + a, "cat=" + i + ";category(this)", cat === i ? "primary" : "")).join("")}</div>
@@ -1715,6 +1716,30 @@ const visible = () =>
       );
 const title = (t) =>
   esc(shopAt(t.id).name) + (owner ? " · " + esc(t.user) : "");
+function customerGreeting() {
+  const day = new Date().toLocaleDateString("en-IN", {
+    weekday: "long", day: "numeric", month: "short",
+  });
+  return `<small>${esc(locationLabel())} &nbsp; / &nbsp; ${day}</small>
+    <h1>Hello, ${esc(me.trim().split(/\s+/)[0])}.</h1>
+    <p>Shop nearby with free delivery within 3 km.</p>`;
+}
+
+function customerHeading(section, empty) {
+  const chat = section === "Chats";
+  const copy = chat
+    ? "Ask local shops about prices and availability."
+    : "Track deliveries and revisit past orders.";
+  const heading = shopContext(section, copy, chat ? 11 : 10);
+  if (!empty) return heading;
+  return `<section class="customerWelcome">
+    <div>${heading}
+      ${btn("Browse shops", "go(0)", "primary")}
+    </div>
+    <img alt="" src="assets/${chat ? "counter" : "market"}.svg">
+  </section>`;
+}
+
 function emptyMarket(message) {
   return `<div class="quiet">${art}<p>${message}</p>${btn(owner ? "Your listings" : "Browse shops", "go(0)", "primary")}</div>`;
 }
@@ -1730,13 +1755,10 @@ function bookings(withSkeleton = false) {
         (t, idxRow) =>
           `<article class="between enter" style="--i:${idxRow}"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><p>${status(t)}</p>${t.order ? `<small>${esc(t.order.ref)} · ${esc(t.order.slot)}</small>` : ""}</div><div class=row>${btn("View conversation", "openThread(" + t.i + ")", "soft")}${t.order && [3,4].includes(t.state)?btn("Order again","reorder("+t.i+")","primary"):""}</div></article>`,
       )
-      .join("") ||
-    emptyMarket(
-      owner
-        ? "Order requests will appear here."
-        : "Choose a shop and send your first order.",
-    );
-  main.innerHTML = `<div class=tools><h2>Bookings</h2></div><div class="stack bookingList"></div>`;
+      .join("");
+  main.innerHTML = customerHeading("Bookings", !list.length);
+  if (!list.length) return;
+  main.insertAdjacentHTML("beforeend", '<div class="stack bookingList"></div>');
   const listEl = $(".bookingList");
   clearTimeout(deskLoadTimer);
   const token = ++deskLoadToken;
@@ -2194,7 +2216,7 @@ function inbox(keepTabs = false) {
   if (keepTabs) {
     const rail = $(".queueTabs");
     while (rail.nextElementSibling) rail.nextElementSibling.remove();
-  } else if (!owner) main.innerHTML = '<div class=tools><h2>Chats</h2></div>';
+  } else if (!owner) main.innerHTML = customerHeading("Chats", !t);
   else
     main.innerHTML =
       shopContext(
@@ -2211,11 +2233,8 @@ function inbox(keepTabs = false) {
         "changeEnquiries",
       );
   if (!t) {
-    main.insertAdjacentHTML("beforeend", emptyMarket(
-      owner
-        ? "New customer messages will appear here."
-        : "Choose a shop to start a conversation.",
-    ));
+    if (owner) main.insertAdjacentHTML("beforeend",
+      emptyMarket("New customer messages will appear here."));
     syncQueueIndicator();
     return;
   }
