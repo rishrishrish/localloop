@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "leaflet": "^1.9.4",
+    "lucide-static": "^1.96.0",
+    "playwright": "^1.66.1",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  },
+  "scripts": {
+    "test": "node test.cjs && node qr-test.cjs && node market-ui-test.cjs && node owner-ui.cjs && node journeys-test.cjs",
+    "start": "node --env-file-if-exists=.env server.cjs",
+    "build": "node build.cjs"
+  },
+  "private": true
+}

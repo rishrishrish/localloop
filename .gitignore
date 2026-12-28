@@ -1,0 +1,10 @@
+.env*
+node_modules/
+
+accounts.sqlite*
+
+.vercel/
+public/
+vercel-demo/
+.DS_Store
+*.sqlite*
