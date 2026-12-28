@@ -5743,3 +5743,25 @@ header nav.siteNav .logo { letter-spacing: -.042em; }
   header nav.siteNav.guestNav .loc::before {display:none}
   header nav.siteNav.guestNav .merchant {grid-area:shops;justify-self:end;color:var(--p)}
 }
+
+/* Keep navigation responsive even when a second tap interrupts the first. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --t-glide: 230ms; }
+  main.view-enter, .filter-enter, .chat-pane-enter {
+    animation: panel-in 190ms var(--ease-out);
+  }
+  @keyframes panel-in {
+    from { opacity: .65; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  main .card.enter,
+  main.business article.merchantShop.enter,
+  main .ledger article.enter,
+  main.orders article.enter {
+    animation: panel-in 180ms var(--ease-out);
+  }
+  .filter-enter .enter { animation: none !important; }
+  .navDock > button, .queueTabs > button {
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+}

@@ -293,19 +293,6 @@ function syncCategoryIndicator(instant = false) {
     containerClass: "has-cat-indicator",
   });
 }
-function syncNavIndicator(instant = false) {
-  const nav = $("header nav");
-  if (!nav) return;
-  const links = nav.querySelector(".row:last-child");
-  syncIndicator(links, "button.active:not(.avatar)", "nav-indicator", "nav", {
-    instant,
-    containerClass: "has-nav-indicator",
-  });
-  nav.classList.toggle(
-    "has-nav-indicator",
-    !!links?.classList.contains("has-nav-indicator"),
-  );
-}
 function syncQueueIndicator(instant = false) {
   syncIndicator(
     $(".queueTabs"),
@@ -846,7 +833,7 @@ function go(p) {
   idx = -1;
   dlg.close();
   render();
-  scrollTo(0, 0);
+  scrollTo({top:0,behavior:"instant"});
 }
 let logoBlinked = false;
 const shopMark = `<svg class="shopMarkSvg" aria-hidden="true" viewBox="0 0 54 50" width="48" height="45">
@@ -891,15 +878,8 @@ function navigation() {
       "map-pin",
     );
   if (account) {
-    const dock = `<div class="navDock" role="tablist" aria-label="Main navigation">${tabs
-      .map((t) =>
-        btn(
-          t.label,
-          "go(" + t.i + ")",
-          page === t.i ? "active" : "",
-          t.ic,
-        ),
-      )
+    const dock = `<div class="navDock" role="group" aria-label="Main navigation">${tabs
+      .map(t => `<button data-page="${t.i}" onclick="go(${t.i})">${icon(t.ic)}${t.label}</button>`)
       .join("")}</div>`;
     const modeBtn = btn(
       owner ? "Customer" : "Business",
@@ -934,13 +914,24 @@ function render() {
   const viewKey = `${owner}:${page}`;
   const viewChanged = viewKey !== lastViewKey;
   lastViewKey = viewKey;
-  $("header").innerHTML = navigation();
+  // Keep the dock mounted so an interrupted slide continues from its current position.
+  const header = $("header");
+  const identity = JSON.stringify([account?.id, owner, me, locationLabel()]);
+  if (header.dataset.identity !== identity) {
+    header.innerHTML = navigation();
+    header.dataset.identity = identity;
+  }
+  header.querySelectorAll(".navDock button").forEach(button => {
+    const selected = Number(button.dataset.page) === page;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-current", selected ? "page" : "false");
+  });
   if (!logoBlinked) {
     setTimeout(() => {
       logoBlinked = true;
     }, 3000);
   }
-  syncNavIndicator();
+  syncNavIndicator(!header.querySelector(".nav-indicator"));
   main.className =
     page === 1
       ? "messages"
@@ -953,8 +944,8 @@ function render() {
   if (viewChanged) triggerReflowAnim(main, "view-enter");
   renderFooter();
   if (page === 1) return inbox();
-  if (page === 2) return bookings(!restoringView);
-  if (owner) return listings(!restoringView);
+  if (page === 2) return bookings(false);
+  if (owner) return listings(false);
   main.innerHTML = `<section class=hero>${art}<div class=intro><h1>Just around<br>the corner.</h1><p>Free delivery from local shops in your locality.</p><form class=search onsubmit="event.preventDefault();results();document.querySelector('.tools').scrollIntoView({behavior:'smooth',block:'start'})">${icon("search")}<input aria-label="Search" type=search placeholder="Search shops or items" value="${esc(q)}" oninput="q=this.value;results()"><button class=primary>Search</button></form></div></section>
 <div class="catsWrap">
   <div class="catsRailOuter">
@@ -1003,7 +994,7 @@ function category(clickedBtn = null, initial = false) {
     }
   }
   syncCategoryIndicator(initial);
-  results({ immediate: restoringView });
+  results({ immediate: true });
   saveViewState();
 }
 function reset() {
@@ -1465,7 +1456,7 @@ function listings(withSkeleton = true) {
     listEl.innerHTML = cardsHtml;
   }, SKELETON_MS);
 }
-function bookingDesk(withSkeleton = true) {
+function bookingDesk(withSkeleton = false, keepTabs = false) {
   const all = visible()
     .filter((t) => t.state)
     .reverse();
@@ -1492,7 +1483,7 @@ function bookingDesk(withSkeleton = true) {
       ? "No bookings match this filter."
       : "New orders will appear here for confirmation.",
   );
-  main.innerHTML =
+  if (!keepTabs) main.innerHTML =
     shopContext(
       "Bookings",
       filter < 0
@@ -1529,14 +1520,30 @@ function bookingDesk(withSkeleton = true) {
     emptyEl.innerHTML = list.length ? "" : emptyHtml;
   }, SKELETON_MS);
 }
+function updateQueue(group) {
+  const rail = $(".queueTabs");
+  const active = [...rail.querySelectorAll("button")].find(b => b.textContent === group);
+  if (!active) return false;
+  for (const button of rail.querySelectorAll("button"))
+    button.setAttribute("aria-pressed", button === active);
+  const left = active.offsetLeft, right = left + active.offsetWidth;
+  if (left < rail.scrollLeft || right > rail.scrollLeft + rail.clientWidth)
+    rail.scrollTo({left: left - (rail.clientWidth - active.offsetWidth)/2,
+      behavior: prefersReducedMotion() ? "instant" : "smooth"});
+  return true;
+}
 function changeGroup(group) {
+  if (bookingGroup === group || !updateQueue(group)) return;
   bookingGroup = group;
-  bookings();
+  bookingDesk(false, true);
+  triggerReflowAnim($(".ledgerEmpty").childElementCount ? $(".ledgerEmpty") : $(".ledger"), "filter-enter");
 }
 function changeEnquiries(group) {
+  if (enquiryGroup === group || !updateQueue(group)) return;
   enquiryGroup = group;
   idx = -1;
-  inbox();
+  inbox(true);
+  triggerReflowAnim($(".queueTabs").nextElementSibling, "filter-enter");
 }
 function qrPreview(src) {
   return (
@@ -1711,7 +1718,7 @@ const title = (t) =>
 function emptyMarket(message) {
   return `<div class="quiet">${art}<p>${message}</p>${btn(owner ? "Your listings" : "Browse shops", "go(0)", "primary")}</div>`;
 }
-function bookings(withSkeleton = true) {
+function bookings(withSkeleton = false) {
   if (account && owner) return bookingDesk(withSkeleton);
   if (!account) return join();
   const list = visible()
@@ -2169,7 +2176,7 @@ function suggest(button) {
   input.value = button.textContent;
   input.focus();
 }
-function inbox() {
+function inbox(keepTabs = false) {
   if (!account) return join();
   let list = visible();
   if (owner)
@@ -2184,13 +2191,11 @@ function inbox() {
     );
   if (!list.some((t) => t.i === idx)) idx = list[0]?.i ?? -1;
   let t = db.threads[idx];
-  main.innerHTML =
-    "<div class=tools><h2>" +
-    (owner ? "Enquiries" : "Chats") +
-    "</h2>" +
-    (filter >= 0 ? btn("All enquiries", "go(1)") : "") +
-    "</div>";
-  if (owner)
+  if (keepTabs) {
+    const rail = $(".queueTabs");
+    while (rail.nextElementSibling) rail.nextElementSibling.remove();
+  } else if (!owner) main.innerHTML = '<div class=tools><h2>Chats</h2></div>';
+  else
     main.innerHTML =
       shopContext(
         "Enquiries",
@@ -2206,11 +2211,11 @@ function inbox() {
         "changeEnquiries",
       );
   if (!t) {
-    main.innerHTML += emptyMarket(
+    main.insertAdjacentHTML("beforeend", emptyMarket(
       owner
         ? "New customer messages will appear here."
         : "Choose a shop to start a conversation.",
-    );
+    ));
     syncQueueIndicator();
     return;
   }
@@ -2232,7 +2237,7 @@ function inbox() {
       t.done === owner
         ? "<small>Waiting for " + (owner ? "customer" : "business") + "</small>"
         : btn("Mark complete", "transition(2)", "primary");
-  main.innerHTML += `<div class="box inbox"><aside class=threads>${list.map((a) => btn('<img alt="" src="' + photo(shopAt(a.id)) + '"><span>' + title(a) + "</span><small>" + status(a) + "</small><span class=muted>" + esc(a.msg.at(-1)?.[1] || "New chat") + "</span>", "openThread(" + a.i + ")", a.i === idx ? "active" : "")).join("")}</aside><section class="chat${lastThreadIdx !== idx ? " chat-pane-enter" : ""}"><div class="between body"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><small>${status(t)}</small></div><div class=row>${act}</div></div><div class=log role=log aria-label="Conversation">${t.msg.map(([u, m, ai, card]) => (card ? orderCard(t, card) : u === 2 ? "<p class=event>" + esc(m) + "</p>" : '<div class="bubble ' + (u === owner ? "mine" : "") + '">' + (ai ? '<strong class="aiMark">AI</strong>' : "") + esc(m) + "</div>")).join("") || chatWelcome(t)}${orderProgress(t)}</div>${feedback(t)}${[3, 4].includes(t.state) ? "<p class=body>This conversation is closed.</p>" : `<form class=compose onsubmit="event.preventDefault();sendText()"><button type=button aria-label="Share details" onclick="shareMenu()">${icon("plus")}</button><textarea id=msg aria-label="Message" placeholder="Write a message…" maxlength="2000" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText()}"></textarea><button class=primary aria-label=Send>${icon("send")}</button></form>`}</section></div>`;
+  main.insertAdjacentHTML("beforeend", `<div class="box inbox"><aside class=threads>${list.map((a) => btn('<img alt="" src="' + photo(shopAt(a.id)) + '"><span>' + title(a) + "</span><small>" + status(a) + "</small><span class=muted>" + esc(a.msg.at(-1)?.[1] || "New chat") + "</span>", "openThread(" + a.i + ")", a.i === idx ? "active" : "")).join("")}</aside><section class="chat${lastThreadIdx !== idx ? " chat-pane-enter" : ""}"><div class="between body"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><small>${status(t)}</small></div><div class=row>${act}</div></div><div class=log role=log aria-label="Conversation">${t.msg.map(([u, m, ai, card]) => (card ? orderCard(t, card) : u === 2 ? "<p class=event>" + esc(m) + "</p>" : '<div class="bubble ' + (u === owner ? "mine" : "") + '">' + (ai ? '<strong class="aiMark">AI</strong>' : "") + esc(m) + "</div>")).join("") || chatWelcome(t)}${orderProgress(t)}</div>${feedback(t)}${[3, 4].includes(t.state) ? "<p class=body>This conversation is closed.</p>" : `<form class=compose onsubmit="event.preventDefault();sendText()"><button type=button aria-label="Share details" onclick="shareMenu()">${icon("plus")}</button><textarea id=msg aria-label="Message" placeholder="Write a message…" maxlength="2000" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText()}"></textarea><button class=primary aria-label=Send>${icon("send")}</button></form>`}</section></div>`);
   lastThreadIdx = idx;
   syncQueueIndicator();
   if (
