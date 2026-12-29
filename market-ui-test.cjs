@@ -16,14 +16,21 @@ const { chromium } = require("playwright"),
         } else quickArea(i);
       }, i);
       await p.waitForSelector(".card");
-      assert.equal(await p.locator(".card").count(), 30);
+      assert.equal(await p.evaluate(() => computeResultsList().length), 30);
+      assert((await p.locator(".card").count()) < 30);
     }
     await p.reload();
     await p.waitForSelector(".card");
-    assert.equal(await p.locator(".card").count(), 30);
+    assert.equal(await p.evaluate(() => computeResultsList().length), 30);
+    assert((await p.locator(".card").count()) < 30);
     assert(
       await p.evaluate(async () => {
-        await Promise.all([...document.images].map((i) => i.decode()));
+        await Promise.all(
+          [...document.images].map((i) => {
+            i.loading = "eager";
+            return i.decode();
+          }),
+        );
         return document.body.scrollWidth <= 390;
       }),
     );

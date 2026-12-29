@@ -99,7 +99,7 @@ const { chromium } = require("playwright"),
     await click("Mira Market");
     await p.getByText("View brochure").waitFor();
     await p.screenshot({ path: "/private/tmp/localshop.png" });
-    await click("Close");
+    await click("Back to shops");
     await p.locator("nav .avatar").click();
     await click("Sign out");
     await p.locator(".signup").waitFor();

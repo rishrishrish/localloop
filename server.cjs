@@ -51,7 +51,7 @@ http
     let path = req.url === "/" ? "index.html" : req.url.slice(1);
     if (
       req.method === "GET" &&
-      /^(index\.html|style\.css|join\.js|journeys\.js|support\.js|leaflet\.(css|js)|icons\.js|app\.js|assets\/[\w-]+\.(jpg|svg|woff2))$/.test(
+      /^(index\.html|style\.css|join\.js|journeys\.js|support\.js|shops\.js|leaflet\.(css|js)|icons\.js|app\.js|assets\/[\w-]+\.(jpg|svg|woff2))$/.test(
         path,
       )
     ) {

@@ -729,7 +729,7 @@ function pickAddress(initial, done) {
   box.innerHTML = `<div class="between pickerHead"><button type=button class=iconBtn aria-label="Back">${backIcon}</button><h2>Pin your location</h2></div>
  <div class=stack><div class="row placeSearch"><input type=search class=findPlace aria-label="Search street or landmark" placeholder="Street, area or landmark" maxlength=130><button class=findButton>Search</button></div><div class=matches aria-live=polite></div>
  <div class=mapToolbar><select aria-label="Jump to neighborhood"><option value="">Jump to area</option>${options(areas, -1)}</select><button type=button class=soft>${icon("map-pin")}Locate me</button></div>
- <div class=canvas><div id=streetMap></div><div class=marker>${icon("map-pin")}</div></div>
+ <div class=canvas><div id=streetMap></div><div class=marker>${icon("map-pin")}</div><span class=pinHint>Move map to adjust</span></div>
  <small class=position aria-live=polite></small><small class=mapError role=status></small>
  <button class=primary>Use this pin</button><button type=button class="plain manual">Enter address for this pin manually</button></div>
  <form hidden><p class=chosen></p><button type=button class=soft>Change pin</button>
@@ -782,11 +782,26 @@ function pickAddress(initial, done) {
       ),
     ].join(", ");
   async function lookup(params) {
-    const res = await fetch("/api/place?" + new URLSearchParams(params), {
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) throw Error();
-    return (await res.json()).features;
+    const direct = new URL(params.q ? "https://photon.komoot.io/api/" : "https://photon.komoot.io/reverse");
+    direct.search = new URLSearchParams({...params, lang:"en", ...(params.q ? {limit:5,countrycode:"IN"} : {})});
+    for(const url of [direct, "/api/place?"+new URLSearchParams(params)]){
+      try {
+        const response=await fetch(url,{signal:AbortSignal.timeout(3500),referrerPolicy:"no-referrer"});
+        if(response.ok){
+          const {features}=await response.json();
+          if(Array.isArray(features))return features;
+        }
+      } catch {}
+    }
+    throw Error("Address lookup unavailable");
+  }
+  const locate=get(".mapToolbar button");
+  let gps=0;
+  function clearLocationStatus(){
+    gps++;
+    locate.disabled=false;
+    locate.removeAttribute("aria-busy");
+    get(".mapError").textContent="";
   }
   function update() {
     const p = map.getCenter();
@@ -794,6 +809,7 @@ function pickAddress(initial, done) {
     const key = pin.map((x) => x.toFixed(5)).join(",");
     if (key === lastKey) return;
     const first = !lastKey;
+    if(!first)clearLocationStatus();
     lastKey = key;
     const id = ++generation;
     clearTimeout(timer);
@@ -804,7 +820,7 @@ function pickAddress(initial, done) {
       if (place) cache.set(key, place);
       const description = place && label(place);
       position.textContent = get(".chosen").textContent =
-        description || "Street unavailable. Enter your address manually.";
+        description || "Pin selected. Add the street on the next step.";
       if (!place) return;
       const road = place.street || (place.type === "street" ? place.name : "");
       const street = [
@@ -878,7 +894,7 @@ function pickAddress(initial, done) {
           "Search unavailable. Move the pin or enter your address manually.";
     }
   }
-  get(".findButton").onclick = find;
+  get(".findButton").onclick = () => {clearLocationStatus();find()};
   search.oninput = () => {
     queryId++;
     matches.replaceChildren();
@@ -898,24 +914,35 @@ function pickAddress(initial, done) {
     if (e.target.value !== "")
       map.setView(centers[+e.target.value], 16, { animate: false });
   };
-  get(".stack button.soft").onclick = () => {
-    const error = () =>
-      (get(".mapError").textContent =
-        "Location unavailable. Choose an area or tap the map.");
-    if (!navigator.geolocation) return error();
+  locate.onclick = () => {
+    clearLocationStatus();
+    const request=++gps;
+    const notice=get(".mapError");
+    const fail=err=>{
+      if(request!==gps||!box.open||step.hidden)return;
+      clearLocationStatus();
+      notice.textContent=err?.code===1
+        ? "Location access is off. Allow it in your browser or move the pin."
+        : "Couldn’t locate you. Search for a street or move the pin.";
+    };
+    if(!navigator.geolocation)return fail();
+    locate.disabled=true;
+    locate.setAttribute("aria-busy","true");
+    notice.textContent="Finding your location…";
     navigator.geolocation.getCurrentPosition(
-      ({ coords: c }) => {
-        if (box.open && !step.hidden)
-          map.setView([c.latitude, c.longitude], 18, { animate: false });
-      },
-      error,
-      { timeout: 9000 },
-    );
+      ({coords:c})=>{
+        if(request!==gps||!box.open||step.hidden)return;
+        clearLocationStatus();
+        lastKey="gps";
+        map.setView([c.latitude,c.longitude],18,{animate:false});
+        update();
+      },fail,{timeout:10000,maximumAge:60000,enableHighAccuracy:true});
   };
   for (const el of form.elements)
     if (el.name) el.value = initial?.[el.name] || "";
   get(".pickerHead .iconBtn").onclick = () => box.close();
   get(".stack .primary").onclick = () => {
+    clearLocationStatus();
     map.stop();
     get(".chosen").textContent = get(".position").textContent;
     step.hidden = true;

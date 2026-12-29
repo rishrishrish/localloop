@@ -32,3 +32,9 @@ Upload an optional payment QR during shop setup or edit it later. Use a mock QR.
 For a two-sided test, create a listing, switch to Customer in the same browser and open that shop’s chat. Choose Raise an issue and include a description and one to five fictional photos. Switch back to Business and open Enquiries → Issues. Review the images, reply and resolve with an optional note. This also works for completed bookings. Sample shops have no signed-in operator. Issue photos stay in browser storage and are not uploaded to a real merchant.
 
 Open issues use Groq to simulate the other participant. The model receives the issue description, photo count, item summary and conversation since the report. Image files stay local. The owner controls resolution. Run node issue-reply-test.cjs against the local demo server to check the flow with stubbed replies. LIVE_REPLY=1 with the server-side key configured exercises Groq using fictional text.
+
+## Shop directory
+
+The directory renders the first eight listings and appends more as you scroll. Search and sort use the full collection. The Show more shops button is also available for keyboard use. Open a storefront to view its individual link, for example /#/shop/1-fresh-basket. Sample listings work across devices. Shops created in this prototype only exist in the browser that saved them.
+
+The map uses OpenStreetMap tiles and Photon street lookup. The browser sends the pin or search term directly to Photon and retries via /api/place on network failure. The location button requires browser permission and HTTPS or localhost. You can also select a point manually. Run node shops-test.cjs with the local server running to check these flows.

@@ -125,6 +125,7 @@ function readViewState() {
   }
 }
 function saveViewState() {
+  if(main.classList.contains("shopPage"))return;
   try {
     if (restoringView) return;
     const state = {
@@ -140,6 +141,7 @@ function saveViewState() {
       bookingGroup,
       enquiryGroup,
       filter,
+      loaded: Number($(".grid")?.dataset.loaded || 8),
       scrollY: Math.round(window.scrollY || 0),
       catsScrollLeft: Math.round($(".cats")?.scrollLeft || 0),
       chatScrollTop: Math.round($(".log")?.scrollTop || 0),
@@ -176,6 +178,7 @@ function applySavedViewState(state) {
     if (Number.isInteger(state.idx) && state.idx >= -1 && state.idx < db.threads.length)
       idx = state.idx;
   }
+  restoreCount=state.loaded||8;
   restoringView = true;
   render();
   const rail = $(".cats");
@@ -190,9 +193,9 @@ function applySavedViewState(state) {
   }
   const targetY = Math.max(0, Number(state.scrollY) || 0);
   requestAnimationFrame(() => {
-    window.scrollTo({ top: targetY, behavior: "instant" });
+    if(!main.classList.contains("shopPage")) window.scrollTo({ top: targetY, behavior: "instant" });
     setTimeout(() => {
-      window.scrollTo({ top: targetY, behavior: "instant" });
+      if(!main.classList.contains("shopPage")) window.scrollTo({ top: targetY, behavior: "instant" });
       restoringView = false;
       saveViewState();
     }, 60);
@@ -772,45 +775,6 @@ if(Number.isFinite(total))amount.value=total.toFixed(2);
 $("#detail").oninput=()=>amount.value="";
 $("#detail").value = lines.join("\n");
 }
-function details(i) {
-  const s = shopAt(i),
-    items = menuFor(s);
-  const active =
-    account &&
-    db.threads.some(
-      (t) => t.id === i && myChat(t) && ![0, 3, 4].includes(t.state),
-    );
-  basket = restoreCart(i);
-  modal(
-    esc(s.name),
-    `<img class=photo alt="" src="${photo(s)}">${extras(s)}
-    <div>${cats[s.cat]} · ${localName(s)} · ${dist(s).toFixed(1)} km away</div>
-    <div>${esc(s.desc)}</div><small>Free delivery within ${s.radius} km. ${isOpen(s) ? "Open now." : "Closed now. Leave a message for later."}</small>` +
-    (items.length
-      ? `<div><strong>Shop selection</strong><small>${branch(s) ? " · Sample prices" : ""}</small>
-    ${items
-        .map(
-          (
-            { label, price },
-            j,
-          ) => `<div class="product between"><span>${esc(label)}<br><strong>₹${price}</strong></span>
-    ${active ? "" : `<div class="quantity row" data-price="${price}"><button aria-label="Remove ${esc(label)}" onclick="quantity(${j},-1)">−</button><output>0</output><button aria-label="Add ${esc(label)}" onclick="quantity(${j},1)">+</button></div>`}</div>`,
-        )
-        .join("")}</div>`
-      : "") +
-    (items.length && !active
-      ? `<button class=primary id=review onclick="review(${i})"></button>`
-      : "") +
-    btn(
-      active ? "View current booking" : "Chat with shop",
-      "connect(" + i + ")",
-      items.length && !active ? "soft" : "primary",
-      "message-circle",
-    ),
-  );
-  if ($("#review")) showBasket();
-  dlg.scrollTop = 0;
-}
 const status = (t) => activeIssue(t) ? "Open issue" :
   [
     "Enquiry",
@@ -907,6 +871,11 @@ function syncNavIndicator(instant = false) {
   );
 }
 function render() {
+  if (main.classList.contains("shopPage")) {
+    document.title = baseTitle;
+    if (location.hash.startsWith("#/shop/")) history.replaceState(null,"",location.pathname+location.search);
+  }
+  stopPaging();
   cancelSkeletonTimers();
   if (!account) {
     page = owner = 0;
@@ -1051,11 +1020,28 @@ function paintResults(list) {
     statusEl.textContent = list.length
       ? `${list.length} shops loaded`
       : "No matching shops found";
-  grid.innerHTML =
-    list
+  stopPaging();
+  grid.replaceChildren();
+  if(!list.length){
+    grid.innerHTML = "<div class=empty>No matches in this delivery area. " +
+    btn("Clear filters", "reset()") +
+    btn("Change location", "locationBox()") +
+    "</div>";
+
+    return;
+  }
+  const more = document.createElement("button");
+  more.className = "moreShops soft";
+  more.textContent = "Show more shops";
+  grid.after(more);
+  let count=0;
+  function appendBatch(size=8) {
+    if(!more.isConnected || grid!==$(".grid"))return;
+    const batch=list.slice(count,count+size);
+    grid.insertAdjacentHTML("beforeend",batch
       .map(
         (s, idxCard) =>
-          `<section class="card enter" data-shop="${s.i}" style="--i:${idxCard};--paper:${["#ffefc2", "#dff2e1", "#ffe4d9", "#e4ebff", "#fce1ec"][s.cat % 5]}" onclick="details(${s.i})"><img class=photo src="${photo(s)}" alt=""><button aria-label="Save listing" aria-pressed="${savedList().includes(s.i)}" class="heart ${savedList().includes(s.i) ? "liked" : ""}" onclick="event.stopPropagation();favorite(${s.i},this)">${icon("heart")}</button><div class=body><span class="free row">${emblem(s.cat)} ${cats[s.cat]}</span><div class=between><h3>${btn(esc(s.name), "event.stopPropagation();details(" + s.i + ")", "title")}</h3><span class=rating>${s.rating ? "<b>★</b> " + s.rating : "New"}</span></div><p>${s.d.toFixed(1)} km away &nbsp;·&nbsp; Free delivery</p>${menuFor(s).length
+          `<section class="card enter" data-shop="${s.i}" style="--i:${idxCard};--paper:${["#ffefc2", "#dff2e1", "#ffe4d9", "#e4ebff", "#fce1ec"][s.cat % 5]}" onclick="details(${s.i})"><img class=photo loading=lazy decoding=async src="${photo(s)}" alt=""><button aria-label="Save listing" aria-pressed="${savedList().includes(s.i)}" class="heart ${savedList().includes(s.i) ? "liked" : ""}" onclick="event.stopPropagation();favorite(${s.i},this)">${icon("heart")}</button><div class=body><span class="free row">${emblem(s.cat)} ${cats[s.cat]}</span><div class=between><h3>${btn(esc(s.name), "event.stopPropagation();details(" + s.i + ")", "title")}</h3><span class=rating>${s.rating ? "<b>★</b> " + s.rating : "New"}</span></div><p>${s.d.toFixed(1)} km away &nbsp;·&nbsp; Free delivery</p>${menuFor(s).length
             ? `<div class=preview>${esc(
               menuFor(s)
                 .map((v) => v.label.split(" (")[0])
@@ -1064,13 +1050,24 @@ function paintResults(list) {
             : ""
           }<div class="between foot"><span class="${isOpen(s) ? "green" : "muted"}">${isOpen(s) ? "Open now" : "Closed"}</span>${btn("Chat", "event.stopPropagation();connect(" + s.i + ")", "soft", "message-circle")}</div></div></section>`,
       )
-      .join("") ||
-    "<div class=empty>No matches in this delivery area. " +
-    btn("Clear filters", "reset()") +
-    btn("Change location", "locationBox()") +
-    "</div>";
+      .join(""));
+    count+=batch.length;
+    grid.dataset.loaded=count;
+    if(statusEl)statusEl.textContent=count+" of "+list.length+" shops shown";
+    if(count===list.length)stopPaging();
+  }
+  more.onclick=()=>appendBatch();
+  appendBatch(Math.max(8,restoreCount));
+  restoreCount=0;
+  if(more.isConnected && "IntersectionObserver" in window){
+    paging=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting))appendBatch();
+    },{rootMargin:"280px"});
+    paging.observe(more);
+  }
 }
 function results(opts = {}) {
+  stopPaging();
   const heading = $("#heading"),
     grid = $(".grid");
   if (!heading || !grid) return;
@@ -1434,7 +1431,7 @@ function listings(withSkeleton = true) {
       const i = s.i,
         related = threads.filter((t) => t.id === i);
       return `<article class="merchantShop enter" style="--i:${idxShop}">
-    <img src="${photo(s)}" alt=""><div class=shopCopy><small>${cats[s.cat]} · ${localName(s)} · ${s.radius} km</small><h3>${esc(s.name)}</h3>
+    <img loading=lazy decoding=async src="${photo(s)}" alt=""><div class=shopCopy><small>${cats[s.cat]} · ${localName(s)} · ${s.radius} km</small><h3>${esc(s.name)}</h3>
     <p>${esc(s.desc)}</p><small>${esc(s.hours || "No hours set")} · ${menuFor(s).length} items</small></div>
     <div class=availability><strong>${!s.open ? "Orders paused" : isOpen(s) ? "Open now" : "Outside hours"}</strong>${btn(s.open ? "Pause orders" : "Resume orders", "toggleShop(" + i + ")", "plain")}</div>
     <div class=shopActions>${btn("Edit", "edit(" + i + ")", "soft")}${btn("Items & prices", "priceEditor(" + i + ")")}${btn("Address", "changeShopPin(" + i + ")", "", "map-pin")}${btn("Enquiries (" + related.filter((t) => !t.state).length + ")", "questions(" + i + ")")}${btn("Bookings (" + related.filter((t) => t.state).length + ")", "showOrders('All'," + i + ")")}</div></article>`;
@@ -2502,4 +2499,4 @@ function renderFooter() {
     </div>
   </div>`;
 }
-start();
+start().then(openShopRoute);
