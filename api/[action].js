@@ -136,7 +136,7 @@ module.exports = async function (req, res) {
     if (!session.account)
       return end(401, JSON.stringify({ error: "Sign in to chat." }));
     const out = await (path === "api/draft" ? extractDraft : reply)(
-      JSON.parse(body),
+      {...JSON.parse(body),respondAs:1},
     );
     end(out.error ? 502 : 200, JSON.stringify(out));
   } catch (e) {

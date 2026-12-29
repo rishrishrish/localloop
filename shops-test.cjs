@@ -25,7 +25,15 @@ const { chromium } = require("playwright"),
     await p.click(".shopTrail button");
     await p.waitForSelector(".grid .card");
     await p.evaluate(() => details(0));
-    await p.screenshot({ path: "/tmp/ll-newshop.png" });
+    await p.evaluate(() =>
+      details(db.shops.findIndex((s) => s.name === "Well Street")),
+    );
+    await p.fill(".menuFind input", "gauze");
+    assert.equal(await p.locator(".product:visible").count(), 1);
+    await p.click(".product:visible button:last-child");
+    assert.match(await p.innerText("#review"), /₹40/);
+    await p.fill(".menuFind input", "");
+    await p.screenshot({ path: "/tmp/shopPhone.png" });
     for (const width of [320, 390, 768, 1320]) {
       await p.setViewportSize({ width, height: 844 });
       assert(
@@ -33,6 +41,9 @@ const { chromium } = require("playwright"),
         "overflow " + width,
       );
     }
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.setViewportSize({ width: 1280, height: 840 });
+    await p.screenshot({ path: "/tmp/shopWide.png" });
     await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate(() => pickAddress(null, () => {}));
     await p.waitForSelector("#streetMap");

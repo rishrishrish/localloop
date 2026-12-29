@@ -90,8 +90,8 @@ let db = JSON.parse(localStorage.getItem("loopV1")) || {
     },
   ],
 };
-let owner = 0,
-  page = 0,
+const owner = 0;
+let page = 0,
   idx = -1,
   cat = 0,
   q = "",
@@ -125,7 +125,7 @@ function readViewState() {
   }
 }
 function saveViewState() {
-  if(main.classList.contains("shopPage"))return;
+  if (main.classList.contains("shopPage")) return;
   try {
     if (restoringView) return;
     const state = {
@@ -147,7 +147,7 @@ function saveViewState() {
       chatScrollTop: Math.round($(".log")?.scrollTop || 0),
     };
     sessionStorage.setItem(VIEW_STATE_KEY, JSON.stringify(state));
-  } catch { }
+  } catch {}
 }
 function scheduleSaveViewState() {
   clearTimeout(viewSaveTimer);
@@ -173,12 +173,20 @@ function applySavedViewState(state) {
   if (Number.isInteger(state.filter)) filter = state.filter;
   if (account) {
     const maxPage = owner ? 3 : 2;
-    if (Number.isInteger(state.page) && state.page >= 0 && state.page <= maxPage)
+    if (
+      Number.isInteger(state.page) &&
+      state.page >= 0 &&
+      state.page <= maxPage
+    )
       page = state.page;
-    if (Number.isInteger(state.idx) && state.idx >= -1 && state.idx < db.threads.length)
+    if (
+      Number.isInteger(state.idx) &&
+      state.idx >= -1 &&
+      state.idx < db.threads.length
+    )
       idx = state.idx;
   }
-  restoreCount=state.loaded||8;
+  restoreCount = state.loaded || 8;
   restoringView = true;
   render();
   const rail = $(".cats");
@@ -193,9 +201,11 @@ function applySavedViewState(state) {
   }
   const targetY = Math.max(0, Number(state.scrollY) || 0);
   requestAnimationFrame(() => {
-    if(!main.classList.contains("shopPage")) window.scrollTo({ top: targetY, behavior: "instant" });
+    if (!main.classList.contains("shopPage"))
+      window.scrollTo({ top: targetY, behavior: "instant" });
     setTimeout(() => {
-      if(!main.classList.contains("shopPage")) window.scrollTo({ top: targetY, behavior: "instant" });
+      if (!main.classList.contains("shopPage"))
+        window.scrollTo({ top: targetY, behavior: "instant" });
       restoringView = false;
       saveViewState();
     }, 60);
@@ -349,14 +359,15 @@ function scrollCats(dir) {
   });
 }
 function pickCategorySheet() {
-  const counts = cats.map((_, i) =>
-    db.shops.filter(
-      (s) =>
-        dist(s) <= Math.min(range, s.radius) &&
-        (!only || isOpen(s)) &&
-        (!saved || savedList().includes(db.shops.indexOf(s))) &&
-        (!i || s.cat === i),
-    ).length,
+  const counts = cats.map(
+    (_, i) =>
+      db.shops.filter(
+        (s) =>
+          dist(s) <= Math.min(range, s.radius) &&
+          (!only || isOpen(s)) &&
+          (!saved || savedList().includes(db.shops.indexOf(s))) &&
+          (!i || s.cat === i),
+      ).length,
   );
   modal(
     "Browse categories",
@@ -373,11 +384,9 @@ function pickCategorySheet() {
       .join("")}</div>`,
   );
   dlg.classList.add("catSheetDialog");
-  dlg.addEventListener(
-    "close",
-    () => dlg.classList.remove("catSheetDialog"),
-    { once: true },
-  );
+  dlg.addEventListener("close", () => dlg.classList.remove("catSheetDialog"), {
+    once: true,
+  });
 }
 function chooseCategoryFromSheet(i) {
   cat = i;
@@ -404,35 +413,6 @@ function skeletonExploreCard(i) {
         <div class="skel skel-btn"></div>
       </div>
     </div>
-  </div>`;
-}
-function skeletonShopCard(i) {
-  return `<div class="skeleton-shop" style="--i:${i}" aria-hidden="true">
-    <div class="skel skeleton-shop-img"></div>
-    <div class="skeleton-shop-copy">
-      <div class="skel skel-line w45"></div>
-      <div class="skel skel-title"></div>
-      <div class="skel skel-line w85"></div>
-      <div class="skel skel-line w60"></div>
-    </div>
-    <div class="skel skel-chip"></div>
-    <div class="skeleton-shop-actions">
-      <div class="skel skel-btn"></div>
-      <div class="skel skel-btn"></div>
-      <div class="skel skel-btn"></div>
-    </div>
-  </div>`;
-}
-function skeletonLedgerCard(i) {
-  return `<div class="skeleton-ledger" style="--i:${i}" aria-hidden="true">
-    <div class="skel-head">
-      <div class="skel skel-line w45"></div>
-      <div class="skel skel-chip"></div>
-    </div>
-    <div class="skel skel-title"></div>
-    <div class="skel skel-line w85"></div>
-    <div class="skel skel-line w60"></div>
-    <div class="skel skel-btn"></div>
   </div>`;
 }
 function skeletonBookingRow(i) {
@@ -497,10 +477,10 @@ function storefront(s) {
       return (i + variant) % 2
         ? `<path d="M9 76h62M40 75V60" stroke="#ffeccb" stroke-width="6"/><rect x="13" y="37" width="54" height="26" rx="5" fill="#c67950"/><path d="M13 48V37h54v11q-7 10-14 0-7 10-14 0-6 10-12 0-7 10-14 0" fill="#fff2ce"/>${repeat(3, (j) => `<circle cx="${23 + 17 * j}" cy="34" r="5" fill="#ef5331"/>`)}`
         : repeat(
-          4,
-          (j) =>
-            `<g transform="translate(${18 + 16 * j} 53) rotate(14)"><rect x="-7" y="-25" width="14" height="49" rx="7" fill="#f6ac42"/><path stroke="#fff2ce" stroke-width="3" d="M-5-17l9 5m-9 4 9 5m-9 4 9 5"/></g>`,
-        );
+            4,
+            (j) =>
+              `<g transform="translate(${18 + 16 * j} 53) rotate(14)"><rect x="-7" y="-25" width="14" height="49" rx="7" fill="#f6ac42"/><path stroke="#fff2ce" stroke-width="3" d="M-5-17l9 5m-9 4 9 5m-9 4 9 5"/></g>`,
+          );
     if ([4, 5, 6, 7, 8, 10].includes(s.cat))
       return `<path fill="${hue}" d="M6 70h68v9H6z"/><g transform="translate(12 14) scale(1.35)">${emblem(s.cat)}</g>`;
     return repeat(
@@ -737,7 +717,8 @@ const dist = (s) =>
 let basket = [];
 function quantity(j, delta) {
   basket[j] = Math.min(99, Math.max(0, basket[j] + delta));
-  persistCart();showBasket();
+  persistCart();
+  showBasket();
 }
 function showBasket() {
   const rows = document.querySelectorAll(".quantity");
@@ -745,12 +726,14 @@ function showBasket() {
     count = 0;
   rows.forEach((row, j) => {
     row.querySelector("output").textContent = basket[j];
+    row.classList.toggle("zero", !basket[j]);
     row.firstElementChild.disabled = !basket[j];
     row.lastElementChild.disabled = basket[j] >= 99;
     total += Number(row.dataset.price) * basket[j];
     count += basket[j];
   });
   const action = $("#review");
+  if ($("#bagLines")) paintBag(total);
   action.disabled = !count;
   action.textContent = count
     ? "Review order · ₹" + total.toLocaleString("en-IN")
@@ -758,10 +741,19 @@ function showBasket() {
 }
 function review(i) {
   if (!account) {
- const selected=[...basket];
- return join(0,()=>{basketShop=i; basket=selected;delete db.carts?.[i];persistCart();review(i)});
-}
-const total=menuFor(shopAt(i)).reduce((sum,item,j)=>sum+Number(item.price)*basket[j],0);
+    const selected = [...basket];
+    return join(0, () => {
+      basketShop = i;
+      basket = selected;
+      delete db.carts?.[i];
+      persistCart();
+      review(i);
+    });
+  }
+  const total = menuFor(shopAt(i)).reduce(
+    (sum, item, j) => sum + Number(item.price) * basket[j],
+    0,
+  );
   const lines = menuFor(shopAt(i))
     .map(({ label }, j) => (basket[j] ? basket[j] + " × " + label : ""))
     .filter(Boolean);
@@ -769,21 +761,23 @@ const total=menuFor(shopAt(i)).reduce((sum,item,j)=>sum+Number(item.price)*baske
   connect(i);
   if (db.threads[idx].state || paused(db.threads[idx])) return;
   orderForm(true);
-  const amount=dlg.querySelector("[name=amount]");
-amount.form.dataset.cart="yes";
-if(Number.isFinite(total))amount.value=total.toFixed(2);
-$("#detail").oninput=()=>amount.value="";
-$("#detail").value = lines.join("\n");
+  const amount = dlg.querySelector("[name=amount]");
+  amount.form.dataset.cart = "yes";
+  if (Number.isFinite(total)) amount.value = total.toFixed(2);
+  $("#detail").oninput = () => (amount.value = "");
+  $("#detail").value = lines.join("\n");
 }
-const status = (t) => activeIssue(t) ? "Open issue" :
-  [
-    "Enquiry",
-    "Order confirmed",
-    "Awaiting confirmation",
-    "Completed",
-    "Cancelled",
-    "Order requested",
-  ][t.state];
+const status = (t) =>
+  activeIssue(t)
+    ? "Open issue"
+    : [
+        "Enquiry",
+        "Order confirmed",
+        "Awaiting confirmation",
+        "Completed",
+        "Cancelled",
+        "Order requested",
+      ][t.state];
 const options = (arr, n) =>
   arr
     .map(
@@ -798,7 +792,7 @@ function go(p) {
   idx = -1;
   dlg.close();
   render();
-  scrollTo({top:0,behavior:"instant"});
+  scrollTo({ top: 0, behavior: "instant" });
 }
 let logoBlinked = false;
 const shopMark = `<svg class="shopMarkSvg" aria-hidden="true" viewBox="0 0 54 50" width="48" height="45">
@@ -817,45 +811,33 @@ const shopMark = `<svg class="shopMarkSvg" aria-hidden="true" viewBox="0 0 54 50
   <path class="eyeLid" d="M13.2 30.6Q19 35.8 24.8 30.6" fill="none" stroke="#182a50" stroke-width="2.3" stroke-linecap="round"/>
 </g></svg>`;
 function navigation() {
-  const tabs = owner
-    ? [
-      { label: "Dashboard", i: 0, ic: "compass" },
-      { label: "Listings", i: 3, ic: "store" },
-      { label: "Enquiries", i: 1, ic: "message-circle" },
-      { label: "Bookings", i: 2, ic: "calendar-check" },
-    ]
-    : [
-      { label: "Explore", i: 0, ic: "compass" },
-      { label: "Chats", i: 1, ic: "message-circle" },
-      { label: "Bookings", i: 2, ic: "calendar-check" },
-    ];
+  const tabs = [
+    { label: "Explore", i: 0, ic: "compass" },
+    { label: "Chats", i: 1, ic: "message-circle" },
+    { label: "Bookings", i: 2, ic: "calendar-check" },
+  ];
   const brand = btn(
     shopMark + "<span>Local<em>Loop</em></span>",
     "go(0)",
     "logo" + (logoBlinked ? " eye-settled" : ""),
   );
-  const place = owner
-    ? `<span class="workspaceBadge">${icon("store")}<span>Business</span></span>`
-    : btn(
-      "<span>" + esc(locationLabel()) + "</span>" + icon("chevron-down"),
-      "locationBox()",
-      "loc",
-      "map-pin",
-    );
+  const place = btn(
+    "<span>" + esc(locationLabel()) + "</span>" + icon("chevron-down"),
+    "locationBox()",
+    "loc",
+    "map-pin",
+  );
   if (account) {
     const dock = `<div class="navDock" role="group" aria-label="Main navigation">${tabs
-      .map(t => `<button data-page="${t.i}" onclick="go(${t.i})">${icon(t.ic)}${t.label}</button>`)
+      .map(
+        (t) =>
+          `<button data-page="${t.i}" onclick="go(${t.i})">${icon(t.ic)}${t.label}</button>`,
+      )
       .join("")}</div>`;
-    const modeBtn = btn(
-      owner ? "Customer" : "Business",
-      "switchMode()",
-      "mode",
-      owner ? "user" : "store",
-    );
     const avatarBtn = btn(esc(me[0].toUpperCase()), "profile()", "avatar");
-    return `<nav class="siteNav ${owner ? "ownerNav " : ""}memberNav"><div class="navLead">${brand}${place}</div><div class="navBar">${dock}${modeBtn}</div><div class="navUser">${avatarBtn}</div></nav>`;
+    return `<nav class="siteNav ${owner ? "ownerNav " : ""}memberNav"><div class="navLead">${brand}${place}</div><div class="navBar">${dock}</div><div class="navUser">${avatarBtn}</div></nav>`;
   }
-  return `<nav class="siteNav guestNav"><div class="navLead">${brand}${place}</div><div class="navGuest">${btn("List your shop", "join(1)", "merchant", "store")}${btn("Log in", "join(0,null,'login')", "login")}${btn("Sign up", "join(0)", "signup primary")}</div></nav>`;
+  return `<nav class="siteNav guestNav"><div class="navLead">${brand}${place}</div><div class="navGuest">${btn("Log in", "join(0,null,'login')", "login")}${btn("Sign up", "join(0)", "signup primary")}</div></nav>`;
 }
 function syncNavIndicator(instant = false) {
   const nav = $("header nav");
@@ -873,12 +855,13 @@ function syncNavIndicator(instant = false) {
 function render() {
   if (main.classList.contains("shopPage")) {
     document.title = baseTitle;
-    if (location.hash.startsWith("#/shop/")) history.replaceState(null,"",location.pathname+location.search);
+    if (location.hash.startsWith("#/shop/"))
+      history.replaceState(null, "", location.pathname + location.search);
   }
   stopPaging();
   cancelSkeletonTimers();
   if (!account) {
-    page = owner = 0;
+    page = 0;
     idx = -1;
   }
   const viewKey = `${owner}:${page}`;
@@ -891,7 +874,7 @@ function render() {
     header.innerHTML = navigation();
     header.dataset.identity = identity;
   }
-  header.querySelectorAll(".navDock button").forEach(button => {
+  header.querySelectorAll(".navDock button").forEach((button) => {
     const selected = Number(button.dataset.page) === page;
     button.classList.toggle("active", selected);
     button.setAttribute("aria-current", selected ? "page" : "false");
@@ -915,7 +898,6 @@ function render() {
   renderFooter();
   if (page === 1) return inbox();
   if (page === 2) return bookings(false);
-  if (owner) return listings(false);
   main.innerHTML = `<section class="hero ${account ? "customerHome" : ""}">${art}<div class=intro>${account ? customerGreeting() : "<h1>Just around<br>the corner.</h1><p>Free delivery from local shops in your locality.</p>"}<form class=search onsubmit="event.preventDefault();results();document.querySelector('.tools').scrollIntoView({behavior:'smooth',block:'start'})">${icon("search")}<input aria-label="Search" type=search placeholder="Search shops or items" value="${esc(q)}" oninput="q=this.value;results()"><button class=primary>Search</button></form></div></section>
 <div class="catsWrap">
   <div class="catsRailOuter">
@@ -939,7 +921,8 @@ function render() {
     },
     { passive: true },
   );
-  renderCartLink();category(null, true);
+  renderCartLink();
+  category(null, true);
   updateCatScrollUI();
   requestAnimationFrame(updateCatScrollUI);
 }
@@ -949,8 +932,7 @@ function category(clickedBtn = null, initial = false) {
     b.setAttribute("aria-pressed", String(cat === i));
   });
   const rail = $(".cats");
-  const active =
-    clickedBtn || document.querySelector(".cats button.primary");
+  const active = clickedBtn || document.querySelector(".cats button.primary");
   if (rail && active && !initial && rail.scrollWidth > rail.clientWidth + 1) {
     const rRect = rail.getBoundingClientRect();
     const aRect = active.getBoundingClientRect();
@@ -1022,11 +1004,12 @@ function paintResults(list) {
       : "No matching shops found";
   stopPaging();
   grid.replaceChildren();
-  if(!list.length){
-    grid.innerHTML = "<div class=empty>No matches in this delivery area. " +
-    btn("Clear filters", "reset()") +
-    btn("Change location", "locationBox()") +
-    "</div>";
+  if (!list.length) {
+    grid.innerHTML =
+      "<div class=empty>No matches in this delivery area. " +
+      btn("Clear filters", "reset()") +
+      btn("Change location", "locationBox()") +
+      "</div>";
 
     return;
   }
@@ -1034,35 +1017,43 @@ function paintResults(list) {
   more.className = "moreShops soft";
   more.textContent = "Show more shops";
   grid.after(more);
-  let count=0;
-  function appendBatch(size=8) {
-    if(!more.isConnected || grid!==$(".grid"))return;
-    const batch=list.slice(count,count+size);
-    grid.insertAdjacentHTML("beforeend",batch
-      .map(
-        (s, idxCard) =>
-          `<section class="card enter" data-shop="${s.i}" style="--i:${idxCard};--paper:${["#ffefc2", "#dff2e1", "#ffe4d9", "#e4ebff", "#fce1ec"][s.cat % 5]}" onclick="details(${s.i})"><img class=photo loading=lazy decoding=async src="${photo(s)}" alt=""><button aria-label="Save listing" aria-pressed="${savedList().includes(s.i)}" class="heart ${savedList().includes(s.i) ? "liked" : ""}" onclick="event.stopPropagation();favorite(${s.i},this)">${icon("heart")}</button><div class=body><span class="free row">${emblem(s.cat)} ${cats[s.cat]}</span><div class=between><h3>${btn(esc(s.name), "event.stopPropagation();details(" + s.i + ")", "title")}</h3><span class=rating>${s.rating ? "<b>★</b> " + s.rating : "New"}</span></div><p>${s.d.toFixed(1)} km away &nbsp;·&nbsp; Free delivery</p>${menuFor(s).length
-            ? `<div class=preview>${esc(
-              menuFor(s)
-                .map((v) => v.label.split(" (")[0])
-                .join(" · "),
-            )}</div>`
-            : ""
-          }<div class="between foot"><span class="${isOpen(s) ? "green" : "muted"}">${isOpen(s) ? "Open now" : "Closed"}</span>${btn("Chat", "event.stopPropagation();connect(" + s.i + ")", "soft", "message-circle")}</div></div></section>`,
-      )
-      .join(""));
-    count+=batch.length;
-    grid.dataset.loaded=count;
-    if(statusEl)statusEl.textContent=count+" of "+list.length+" shops shown";
-    if(count===list.length)stopPaging();
+  let count = 0;
+  function appendBatch(size = 8) {
+    if (!more.isConnected || grid !== $(".grid")) return;
+    const batch = list.slice(count, count + size);
+    grid.insertAdjacentHTML(
+      "beforeend",
+      batch
+        .map(
+          (s, idxCard) =>
+            `<section class="card enter" data-shop="${s.i}" style="--i:${idxCard};--paper:${["#ffefc2", "#dff2e1", "#ffe4d9", "#e4ebff", "#fce1ec"][s.cat % 5]}" onclick="details(${s.i})"><img class=photo loading=lazy decoding=async src="${photo(s)}" alt=""><button aria-label="Save listing" aria-pressed="${savedList().includes(s.i)}" class="heart ${savedList().includes(s.i) ? "liked" : ""}" onclick="event.stopPropagation();favorite(${s.i},this)">${icon("heart")}</button><div class=body><span class="free row">${emblem(s.cat)} ${cats[s.cat]}</span><div class=between><h3>${btn(esc(s.name), "event.stopPropagation();details(" + s.i + ")", "title")}</h3><span class=rating>${s.rating ? "<b>★</b> " + s.rating : "New"}</span></div><p>${s.d.toFixed(1)} km away &nbsp;·&nbsp; Free delivery</p>${
+              menuFor(s).length
+                ? `<div class=preview>${esc(
+                    menuFor(s)
+                      .map((v) => v.label.split(" (")[0])
+                      .join(" · "),
+                  )}</div>`
+                : ""
+            }<div class="between foot"><span class="${isOpen(s) ? "green" : "muted"}">${isOpen(s) ? "Open now" : "Closed"}</span>${btn("Chat", "event.stopPropagation();connect(" + s.i + ")", "soft", "message-circle")}</div></div></section>`,
+        )
+        .join(""),
+    );
+    count += batch.length;
+    grid.dataset.loaded = count;
+    if (statusEl)
+      statusEl.textContent = count + " of " + list.length + " shops shown";
+    if (count === list.length) stopPaging();
   }
-  more.onclick=()=>appendBatch();
-  appendBatch(Math.max(8,restoreCount));
-  restoreCount=0;
-  if(more.isConnected && "IntersectionObserver" in window){
-    paging=new IntersectionObserver(entries=>{
-      if(entries.some(entry=>entry.isIntersecting))appendBatch();
-    },{rootMargin:"280px"});
+  more.onclick = () => appendBatch();
+  appendBatch(Math.max(8, restoreCount));
+  restoreCount = 0;
+  if (more.isConnected && "IntersectionObserver" in window) {
+    paging = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) appendBatch();
+      },
+      { rootMargin: "280px" },
+    );
     paging.observe(more);
   }
 }
@@ -1157,16 +1148,14 @@ function fieldHint(el) {
   }
   if (el.name === "code") {
     if (!val) return "Enter the 6-digit verification code.";
-    if (/\D/.test(val))
-      return "Enter digits only for the verification code.";
+    if (/\D/.test(val)) return "Enter digits only for the verification code.";
     if (val.length !== 6)
       return `Enter all 6 digits of the verification code (${val.length} entered).`;
     return "Enter the 6-digit verification code shown for your number.";
   }
   if (el.name === "post") {
     if (!val) return "Enter your 6-digit postal PIN code.";
-    if (/\D/.test(val))
-      return "Enter digits only for the postal PIN code.";
+    if (/\D/.test(val)) return "Enter digits only for the postal PIN code.";
     if (val.length !== 6)
       return `Enter all 6 digits of your postal PIN code (${val.length} entered).`;
     if (val.startsWith("0"))
@@ -1195,8 +1184,7 @@ function fieldHint(el) {
       return "Enter a valid price with up to 2 decimal places.";
     return "Enter a valid price in rupees.";
   }
-  if (state.rangeUnderflow)
-    return "Enter a value of at least " + el.min + ".";
+  if (state.rangeUnderflow) return "Enter a value of at least " + el.min + ".";
   if (state.rangeOverflow)
     return "Enter a value no greater than " + el.max + ".";
   if (state.stepMismatch)
@@ -1219,7 +1207,9 @@ function fieldHint(el) {
     eta: "Enter the expected delivery time (e.g. Today by 5:30 pm).",
     total: "Enter the order total in rupees.",
   };
-  return hints[el.name] || "Please fill in this field correctly before continuing.";
+  return (
+    hints[el.name] || "Please fill in this field correctly before continuing."
+  );
 }
 document.addEventListener(
   "invalid",
@@ -1264,338 +1254,58 @@ function modal(t, body) {
   dlg.querySelector("h2").id = "sheetTitle";
   dlg.tabIndex = -1;
   styleUploads();
-  const photos=dlg.querySelector(".photos");
-  if(photos&&!photos.form.classList.contains("issueForm"))
-    photoEditor(photos.form,media.get(photos.form.querySelector(".gallery").dataset.saved)?.raw.images);
+  const photos = dlg.querySelector(".photos");
+  if (photos && !photos.form.classList.contains("issueForm"))
+    photoEditor(
+      photos.form,
+      media.get(photos.form.querySelector(".gallery").dataset.saved)?.raw
+        .images,
+    );
   dlg.showModal();
   dlg.focus({ preventScroll: true });
   dlg.scrollTop = 0;
 }
 function profile() {
   if (account) return accountMenu();
-  modal(
-    me,
-    "<p>Demo account · Bengaluru</p>" +
-    btn("Sign in or sign up", "join()", "primary") +
-    btn(
-      "Saved shops nearby",
-      "owner=0;reset();saved=true;render()",
-      "soft",
-      "heart",
-    ) +
-    btn(owner ? "Switch to customer" : "Manage businesses", "switchMode()"),
-  );
+  join();
 }
 function locationBox() {
   modal(
     "Delivery area",
     btn("Choose on map", "chooseHome()", "primary", "map-pin") +
-    "<p>" +
-    esc(addressText(home()) || "Or choose a Bengaluru neighborhood") +
-    "</p>" +
-    areas
-      .map((a, i) =>
-        btn(
-          a,
-          "quickArea(" + i + ")",
-          db.area === i ? "active" : "",
-          "map-pin",
-        ),
-      )
-      .join(""),
+      "<p>" +
+      esc(addressText(home()) || "Or choose a Bengaluru neighborhood") +
+      "</p>" +
+      areas
+        .map((a, i) =>
+          btn(
+            a,
+            "quickArea(" + i + ")",
+            db.area === i ? "active" : "",
+            "map-pin",
+          ),
+        )
+        .join(""),
   );
 }
 function filterBox() {
   modal(
     "Filters",
     `<label>Within<select id=range>${options(["1 km", "2 km", "3 km"], range - 1)}</select></label><label><span><input type=checkbox id=only ${only ? "checked" : ""}> Open now</span></label><label><span><input type=checkbox id=saved ${saved ? "checked" : ""}> Saved only</span></label>` +
-    btn(
-      "Apply filters",
-      "range=+document.getElementById('range').value+1;only=document.getElementById('only').checked;saved=document.getElementById('saved').checked;dlg.close();render()",
-      "primary",
-    ) +
-    btn("Reset", "reset()"),
+      btn(
+        "Apply filters",
+        "range=+document.getElementById('range').value+1;only=document.getElementById('only').checked;saved=document.getElementById('saved').checked;dlg.close();render()",
+        "primary",
+      ) +
+      btn("Reset", "reset()"),
   );
 }
 // Merchant workspace. All counts and lists use the same shop ownership rules.
 let bookingGroup = "All",
   enquiryGroup = "All";
 const pendingBooking = (t) => [1, 2, 5].includes(t.state);
-const ownedShops = () => db.shops.map((s, i) => ({ ...s, i })).filter(myShops);
 const shopContext = (title, copy, motif) =>
   `<div class="deskTitle"><div>${emblem(motif)}<h2>${title}</h2></div><p>${copy}</p></div>`;
-function showOrders(group = "All", shop = -1) {
-  go(2);
-  bookingGroup = group;
-  filter = shop;
-  bookings();
-}
-function questions(shop = -1, group = "Open") {
-  go(1);
-  filter = shop;
-  enquiryGroup = group;
-  idx = -1;
-  inbox();
-}
-function tabRow(groups, current, handler) {
-  return `<div class="queueTabs">${groups.map((group) => `<button aria-pressed="${current === group}" onclick="${handler}('${group}')">${group}</button>`).join("")}</div>`;
-}
-function toggleShop(i) {
-  const s = shopAt(i);
-  if (!owner || !account || !myShops(s)) return;
-  s.open = !s.open;
-  save();
-  listings(false);
-}
-function priceRow(item = {}) {
-  return `<div class="priceRow"><input required maxlength="50" aria-label="Item or service" placeholder="Item or service" value="${esc(item.label || "")}"><input required aria-label="Price in rupees" type="number" min="1" max="999999" step=".01" inputmode="decimal" placeholder="₹" value="${item.price || ""}"><button aria-label="Remove item" type=button onclick="this.parentElement.remove()">×</button></div>`;
-}
-function priceEditor(i) {
-  const s = shopAt(i);
-  if (!owner || !myShops(s)) return;
-  modal(
-    "Items & prices",
-    `<form onsubmit="event.preventDefault();savePrices(${i},this)"><p>${esc(s.name)} · Include the size or quantity in each name. Prices are in rupees.</p><div id="priceRows">${menuFor(s).map(priceRow).join("") || priceRow()}</div><button type=button class=soft onclick="addPrice()">Add item</button><small>Remove all items to take requests by chat only.</small><button class=primary>Save prices</button></form>`,
-  );
-}
-function addPrice() {
-  const rows = $("#priceRows");
-  if (rows.children.length >= 20)
-    return studioNotice(
-      "Full menu",
-      "This prototype supports 20 items per shop.",
-    );
-  rows.insertAdjacentHTML("beforeend", priceRow());
-  rows.lastElementChild.firstElementChild.focus();
-}
-function savePrices(i, form) {
-  const s = shopAt(i);
-  if (!owner || !account || !myShops(s)) return;
-  const items = Array.from(form.querySelectorAll(".priceRow"), (row) => ({
-    label: row.children[0].value.trim(),
-    price: +row.children[1].value,
-  }));
-  if (
-    items.some((it) => !it.label) ||
-    new Set(items.map((it) => it.label.toLowerCase())).size !== items.length
-  )
-    return studioNotice(
-      "Check item names",
-      "Give each item its own name and size.",
-    );
-  s.items = items;
-  save();
-  dlg.close();
-  listings(false);
-}
-function listings(withSkeleton = true) {
-  const shops = ownedShops(),
-    threads = visible(),
-    open = threads.filter((t) => !t.state),
-    active = threads.filter(pendingBooking),
-    requests = active.filter((t) => t.state === 5);
-  const dashboard = page === 0;
-  const tasks = [...new Set([
-    ...threads.filter(activeIssue),
-    ...requests,
-    ...open.filter((t) => t.msg.at(-1)?.[0] === 0),
-    ...active.filter((t) => t.state === 2 && t.done === 0),
-  ])];
-  const summary = `<section class=counter><div><small>SHOP OWNER &nbsp; / &nbsp; ${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</small><h1>Hello, ${esc(me.trim().split(/\s+/)[0])}.</h1><p>${tasks.length ? tasks.length + " " + (tasks.length === 1 ? "conversation needs" : "conversations need") + " your attention." : "You’re caught up. Your next request will appear here."}</p>
-  ${tasks.length ? btn("Review next", "openThread(" + tasks[0].i + ")", "primary") : btn("Manage listings", "go(3)", "primary")}</div>
-  <div class="counterArt"><img alt="" src="assets/counter.svg"></div></section>
-  <div class="till">${[
-      [0, shops.length, "Listings", "go(3)"],
-      [5, open.length, "Enquiries", "questions()"],
-      [10, active.length, "Active bookings", "showOrders('Active')"],
-      [1, requests.length, "To confirm", "showOrders('Requests')"],
-    ]
-      .map(([m, n, label, action]) =>
-        btn(emblem(m) + `<strong>${n}</strong><span>${label}</span>`, action),
-      )
-      .join("")}</div>
-  ${tasks.length
-      ? `<div class=taskList>${tasks
-        .slice(0, 4)
-        .map((t) =>
-          btn(
-            `<span>${esc(t.user)} · ${esc(shopAt(t.id).name)}</span><small>${status(t)}</small>`,
-            "openThread(" + t.i + ")",
-          ),
-        )
-        .join("")}</div>`
-      : ""
-    }`;
-  const cardsHtml = shops
-    .map((s, idxShop) => {
-      const i = s.i,
-        related = threads.filter((t) => t.id === i);
-      return `<article class="merchantShop enter" style="--i:${idxShop}">
-    <img loading=lazy decoding=async src="${photo(s)}" alt=""><div class=shopCopy><small>${cats[s.cat]} · ${localName(s)} · ${s.radius} km</small><h3>${esc(s.name)}</h3>
-    <p>${esc(s.desc)}</p><small>${esc(s.hours || "No hours set")} · ${menuFor(s).length} items</small></div>
-    <div class=availability><strong>${!s.open ? "Orders paused" : isOpen(s) ? "Open now" : "Outside hours"}</strong>${btn(s.open ? "Pause orders" : "Resume orders", "toggleShop(" + i + ")", "plain")}</div>
-    <div class=shopActions>${btn("Edit", "edit(" + i + ")", "soft")}${btn("Items & prices", "priceEditor(" + i + ")")}${btn("Address", "changeShopPin(" + i + ")", "", "map-pin")}${btn("Enquiries (" + related.filter((t) => !t.state).length + ")", "questions(" + i + ")")}${btn("Bookings (" + related.filter((t) => t.state).length + ")", "showOrders('All'," + i + ")")}</div></article>`;
-    })
-    .join("");
-  main.innerHTML =
-    (dashboard ? summary : "") +
-    `<div class="tools shopTools"><h2>${dashboard ? "Your shops" : "Listings"}</h2>${btn("Add listing", "edit()", "primary", "plus")}</div><div class=shopList></div>`;
-  const listEl = $(".shopList");
-  clearTimeout(deskLoadTimer);
-  const token = ++deskLoadToken;
-  if (!withSkeleton || !shops.length) {
-    listEl.innerHTML = cardsHtml;
-    return;
-  }
-  const skelCount = Math.max(1, Math.min(3, shops.length));
-  listEl.setAttribute("aria-busy", "true");
-  listEl.innerHTML = Array.from({ length: skelCount }, (_, i) =>
-    skeletonShopCard(i),
-  ).join("");
-  deskLoadTimer = setTimeout(() => {
-    if (token !== deskLoadToken || !listEl.isConnected) return;
-    listEl.setAttribute("aria-busy", "false");
-    listEl.innerHTML = cardsHtml;
-  }, SKELETON_MS);
-}
-function bookingDesk(withSkeleton = false, keepTabs = false) {
-  const all = visible()
-    .filter((t) => t.state)
-    .reverse();
-  const list = all.filter(
-    (t) =>
-      bookingGroup === "All" ||
-      {
-        Active: pendingBooking(t),
-        Requests: t.state === 5,
-        Completed: t.state === 3,
-        Cancelled: t.state === 4,
-      }[bookingGroup],
-  );
-  const cardsHtml = list
-    .map(
-      (t, idxCard) =>
-        `<article class="enter" style="--i:${idxCard}"><div class="ticketHead"><span>${esc(t.order?.ref || "Booking")} · ${esc(shopAt(t.id).name)}</span><b>${status(t)}</b></div><h3>${esc(t.user)}</h3><p>${esc(t.order?.items || t.msg.find(([u]) => u === 0)?.[1] || "See conversation for details")}</p>
-  <div class=when>${t.order ? esc(t.delivery?.eta || t.order.slot) + " · " + (t.delivery?.total || t.order.amount ? "₹" + esc(t.delivery?.total || t.order.amount) : "Quote pending") : esc(t.msg.findLast(([u]) => u === 1)?.[1] || "")}</div>
-  ${btn("View conversation", "openThread(" + t.i + ")", "soft", "message-circle")}</article>`,
-    )
-    .join("");
-  const emptyHtml = emptyMarket(
-    all.length
-      ? "No bookings match this filter."
-      : "New orders will appear here for confirmation.",
-  );
-  if (!keepTabs) main.innerHTML =
-    shopContext(
-      "Bookings",
-      filter < 0
-        ? "Review requests, confirm delivery and track handovers."
-        : esc(shopAt(filter).name),
-      10,
-    ) +
-    (filter < 0 ? "" : btn("All shops", "showOrders()", "soft")) +
-    tabRow(
-      ["All", "Requests", "Active", "Completed", "Cancelled"],
-      bookingGroup,
-      "changeGroup",
-    ) +
-    `<div class=ledger></div><div class=ledgerEmpty></div>`;
-  syncQueueIndicator();
-  const ledgerEl = $(".ledger"),
-    emptyEl = $(".ledgerEmpty");
-  clearTimeout(deskLoadTimer);
-  const token = ++deskLoadToken;
-  if (!withSkeleton) {
-    ledgerEl.innerHTML = cardsHtml;
-    emptyEl.innerHTML = list.length ? "" : emptyHtml;
-    return;
-  }
-  const skelCount = Math.max(2, Math.min(4, list.length || 2));
-  ledgerEl.setAttribute("aria-busy", "true");
-  ledgerEl.innerHTML = Array.from({ length: skelCount }, (_, i) =>
-    skeletonLedgerCard(i),
-  ).join("");
-  deskLoadTimer = setTimeout(() => {
-    if (token !== deskLoadToken || !ledgerEl.isConnected) return;
-    ledgerEl.setAttribute("aria-busy", "false");
-    ledgerEl.innerHTML = cardsHtml;
-    emptyEl.innerHTML = list.length ? "" : emptyHtml;
-  }, SKELETON_MS);
-}
-function updateQueue(group) {
-  const rail = $(".queueTabs");
-  const active = [...rail.querySelectorAll("button")].find(b => b.textContent === group);
-  if (!active) return false;
-  for (const button of rail.querySelectorAll("button"))
-    button.setAttribute("aria-pressed", button === active);
-  const left = active.offsetLeft, right = left + active.offsetWidth;
-  if (left < rail.scrollLeft || right > rail.scrollLeft + rail.clientWidth)
-    rail.scrollTo({left: left - (rail.clientWidth - active.offsetWidth)/2,
-      behavior: prefersReducedMotion() ? "instant" : "smooth"});
-  return true;
-}
-function changeGroup(group) {
-  if (bookingGroup === group || !updateQueue(group)) return;
-  bookingGroup = group;
-  bookingDesk(false, true);
-  triggerReflowAnim($(".ledgerEmpty").childElementCount ? $(".ledgerEmpty") : $(".ledger"), "filter-enter");
-}
-function changeEnquiries(group) {
-  if (enquiryGroup === group || !updateQueue(group)) return;
-  enquiryGroup = group;
-  idx = -1;
-  inbox(true);
-  triggerReflowAnim($(".queueTabs").nextElementSibling, "filter-enter");
-}
-function qrPreview(src) {
-  return (
-    '<img alt="Owner payment QR" src="' +
-    esc(src) +
-    '"><button type=button onclick="clearQR()">Remove QR</button>'
-  );
-}
-function clearQR() {
-  $("#qrPreview").replaceChildren();
-  $("dialog input.qrFile").value = "";
-  $("dialog input.qrFile")
-    .closest(".uploadBox")
-    .querySelector("span").textContent = "Choose QR image";
-}
-async function previewQR(input) {
-  const file = input.files[0];
-  if (!file) return;
-  const submit = input.form.querySelector(".primary"),
-    preview = $("#qrPreview");
-  submit.disabled = input.disabled = true;
-  try {
-    const image = await createImageBitmap(file);
-    const scale = Math.min(1, 512 / Math.max(image.width, image.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    image.close();
-    let url = canvas.toDataURL("image/png");
-    if(url.length>300000)url=canvas.toDataURL("image/jpeg",0.94);
-    if (url.length > 300000) throw Error("TOO_LARGE");
-    preview.innerHTML = qrPreview(url);
-  } catch (err) {
-    input.value = "";
-    studioNotice(
-      err?.message === "TOO_LARGE"
-        ? "QR image is too large"
-        : "Couldn’t read the QR image",
-      err?.message === "TOO_LARGE"
-        ? "Crop tightly around the QR code and try uploading a smaller PNG, JPG, or WebP image."
-        : "Upload a clear PNG, JPG, or WebP image cropped around the QR code with a little white margin.",
-    );
-  } finally {
-    submit.disabled = input.disabled = false;
-  }
-}
 function paymentPanel(t) {
   const { shop, ref } = t.order,
     { total, qr = shopAt(t.id).qr } = t.delivery;
@@ -1604,11 +1314,11 @@ function paymentPanel(t) {
     const code = qrcode(0, "M");
     code.addData(
       "DEMO ONLY - No payment possible. LocalLoop shop " +
-      (t.id + 1) +
-      " / " +
-      ref +
-      " / INR " +
-      total,
+        (t.id + 1) +
+        " / " +
+        ref +
+        " / INR " +
+        total,
     );
     code.make();
     src = code.createDataURL(6, 24);
@@ -1619,63 +1329,13 @@ function showPayment(button) {
   modal(
     "Payment QR",
     '<img class=qrZoom alt="Payment QR" src="' +
-    esc(button.firstElementChild.src) +
-    '"><p>' +
-    esc(button.nextElementSibling.innerText) +
-    "</p>",
+      esc(button.firstElementChild.src) +
+      '"><p>' +
+      esc(button.nextElementSibling.innerText) +
+      "</p>",
   );
-}
-function edit(i = -1) {
-  if (!owner || !account || (i >= 0 && !myShops(shopAt(i)))) return;
-  let s = shopAt(i) || {
-    name: "",
-    desc: "",
-    cat: 1,
-    area: db.area,
-    radius: 3,
-    open: true,
-  };
-  modal(
-    i < 0 ? "Add listing" : "Edit listing",
-    `<form onsubmit="publish(event,${i})"><label>Business name<input name=title required maxlength=48 pattern=".*\\S.*" value="${esc(s.name)}"></label><label>Category<select name=cat>${options(cats.slice(1), s.cat - 1)}</select></label><label>Products or services<textarea name=desc required maxlength=500>${esc(s.desc)}</textarea></label><label>Neighborhood<select name=area>${options(areas, s.area)}</select></label><label>Free delivery radius<select name=radius>${options(["2 km", "2.5 km", "3 km"], (s.radius - 2) * 2)}</select></label><label><span><input name=opened type=checkbox ${s.open ? "checked" : ""}> Accept orders during opening hours</span></label>${hoursPicker(s)}${mediaFields(s)}<button class=primary>${i < 0 ? "Publish listing" : "Save changes"}</button></form>`,
-  );
-}
-async function publish(e, i) {
-  e.preventDefault();
-  if (!owner || !account || (i >= 0 && !myShops(shopAt(i)))) return;
-  let f = new FormData(e.target),
-    s = shopAt(i) || { x: 0.15, y: 0.1, rating: 0 };
-  try {
-    s.mediaId = await filesFor(e.target, s.mediaId);
-  } catch (err) {
-    return failure(err);
-  }
-  const schedule = validateHours(e.target.querySelector(".hours"));
-  if (schedule || s.schedule) s.hours = scheduleLabel(schedule);
-  s.schedule = schedule;
-  delete s.sample;
-  if (account) s.member = uid();
-  if (s.area !== +f.get("area")) delete s.address;
-  Object.assign(s, {
-    name: f.get("title"),
-    desc: f.get("desc"),
-    cat: +f.get("cat") + 1,
-    area: +f.get("area"),
-    radius: 2 + f.get("radius") * 0.5,
-    open: f.has("opened"),
-    qr: $("#qrPreview img")?.src || "",
-  });
-  if (i < 0) db.shops.push(s);
-  save();
-  go(page === 3 ? 3 : 0);
 }
 let filter = -1;
-function byShop(i) {
-  go(1);
-  filter = i;
-  idx = -1;
-  inbox();
-}
 function connect(id) {
   if (!account) return join(0, () => connect(id));
   let i = db.threads.findIndex(
@@ -1707,20 +1367,14 @@ function openThread(i) {
 const visible = () =>
   !account
     ? []
-    : db.threads
-      .map((t, i) => ({ ...t, i }))
-      .filter((t) =>
-        owner
-          ? myShops(shopAt(t.id)) &&
-          (account || !t.member || t.member === "demo") &&
-          (filter < 0 || t.id === filter)
-          : myChat(t),
-      );
+    : db.threads.map((t, i) => ({ ...t, i })).filter((t) => myChat(t));
 const title = (t) =>
   esc(shopAt(t.id).name) + (owner ? " · " + esc(t.user) : "");
 function customerGreeting() {
   const day = new Date().toLocaleDateString("en-IN", {
-    weekday: "long", day: "numeric", month: "short",
+    weekday: "long",
+    day: "numeric",
+    month: "short",
   });
   return `<small>${esc(locationLabel())} &nbsp; / &nbsp; ${day}</small>
     <h1>Hello, ${esc(me.trim().split(/\s+/)[0])}.</h1>
@@ -1746,18 +1400,16 @@ function emptyMarket(message) {
   return `<div class="quiet">${art}<p>${message}</p>${btn(owner ? "Your listings" : "Browse shops", "go(0)", "primary")}</div>`;
 }
 function bookings(withSkeleton = false) {
-  if (account && owner) return bookingDesk(withSkeleton);
   if (!account) return join();
   const list = visible()
     .filter((t) => t.state)
     .reverse();
-  const rowsHtml =
-    list
-      .map(
-        (t, idxRow) =>
-          `<article class="between enter" style="--i:${idxRow}"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><p>${status(t)}</p>${t.order ? `<small>${esc(t.order.ref)} · ${esc(t.order.slot)}</small>` : ""}</div><div class=row>${btn("View conversation", "openThread(" + t.i + ")", "soft")}${t.order && [3,4].includes(t.state)?btn("Order again","reorder("+t.i+")","primary"):""}</div></article>`,
-      )
-      .join("");
+  const rowsHtml = list
+    .map(
+      (t, idxRow) =>
+        `<article class="between enter" style="--i:${idxRow}"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><p>${status(t)}</p>${t.order ? `<small>${esc(t.order.ref)} · ${esc(t.order.slot)}</small>` : ""}</div><div class=row>${btn("View conversation", "openThread(" + t.i + ")", "soft")}${t.order && [3, 4].includes(t.state) ? btn("Order again", "reorder(" + t.i + ")", "primary") : ""}</div></article>`,
+    )
+    .join("");
   main.innerHTML = customerHeading("Bookings", !list.length);
   if (!list.length) return;
   main.insertAdjacentHTML("beforeend", '<div class="stack bookingList"></div>');
@@ -1791,9 +1443,9 @@ function feedback(t) {
     "<div class=event role=status>" +
     (job.error
       ? esc(job.error) +
-      btn("Retry", "ask(db.threads[idx]," + job.sender + ")", "plain")
+        btn("Retry", "ask(db.threads[idx]," + job.sender + ")", "plain")
       : esc(job.sender ? t.user : shopAt(t.id).name) +
-      ' is typing <span class="beat" aria-hidden="true"><i></i><i></i><i></i></span>') +
+        ' is typing <span class="beat" aria-hidden="true"><i></i><i></i><i></i></span>') +
     "</div>"
   );
 }
@@ -1816,9 +1468,10 @@ async function ask(t, sender) {
   const issue = activeIssue(t);
   if (!online || (!issue && [3, 4].includes(t.state))) return;
   const history = issue
-    ? t.msg.slice(t.msg.findLastIndex(m => m[3] === "issue"))
-        .map(m => m[3] === "issue" ? [0, issue.description] : m)
-    : t.msg.filter(m => m[3] !== "issue" && m[4] !== "support");
+    ? t.msg
+        .slice(t.msg.findLastIndex((m) => m[3] === "issue"))
+        .map((m) => (m[3] === "issue" ? [0, issue.description] : m))
+    : t.msg.filter((m) => m[3] !== "issue" && m[4] !== "support");
   const job = { sender, controller: new AbortController() };
   pending.set(t, job);
   refresh(t);
@@ -1983,7 +1636,8 @@ function orderSuggestion(t) {
   const version = t.msg.length;
   const promise = api("draft", {
     day: dateKey(new Date()),
-    history: t.msg.filter(m=>m[3]!=="issue"&&m[4]!=="support")
+    history: t.msg
+      .filter((m) => m[3] !== "issue" && m[4] !== "support")
       .slice(-32)
       .map(([u, text]) => ({ from: ["customer", "owner", "app"][u], text })),
   })
@@ -2126,48 +1780,8 @@ function placeOrder(form) {
     shop: shopAt(t.id).name,
   };
   dlg.close();
-  if(form.dataset.cart)delete baskets()[t.id];transition(5);
-}
-function trackingForm() {
-  const t = db.threads[idx];
-  if (!owner || !myShops(shopAt(t.id)) || t.state !== 5) return;
-  if (!t.order) {
-    const legacy =
-      t.msg.findLast(
-        ([u, m]) => u === 0 && m.startsWith("Booking request\n"),
-      )?.[1] || "";
-    const [items, address] = legacy.slice(16).split("\nAddress: ");
-    t.order = {
-      ref: "LL-" + String(idx + 1001),
-      shop: shopAt(t.id).name,
-      items: items || "See conversation",
-      address,
-      amount: "",
-    };
-  }
-  const o = t.order;
-  modal(
-    "Confirm order",
-    `<form class=orderForm onsubmit="event.preventDefault();confirmOrder(this)">
- <p>${o.ref} · ${esc(t.user)}<br>${esc(o.items)}</p>
- <label>Delivery partner or rider<input required name=carrier maxlength=80 placeholder="Store delivery · Ravi"></label>
- <label>Tracking ID<input name=tracking required maxlength=80 placeholder="e.g. DL-4821"></label>
- <label>Expected delivery<input required name=eta maxlength=100 placeholder="Today by 5:30 pm" value="${esc(o.slot || "")}"></label>
- <label>Order total in ₹<input name=total type=number required min=0 step=0.01 value="${esc(o.amount)}" ${o.amount !== "" ? "readonly" : ""}></label>
- <label>Tracking link (optional)<input name=link type=url pattern="https://.+" maxlength=500 placeholder="https://…"></label>
- <small>Both sides will see these details. Use fictional data in AI chat.</small>
- <button class=primary>${icon("truck")}Confirm and send</button></form>`,
-  );
-  dlg.scrollTop = 0;
-}
-function confirmOrder(form) {
-  if (!account) return join();
-  const t = db.threads[idx],
-    data = values(form);
-  if (!owner || !myShops(shopAt(t.id)) || t.state !== 5 || !data) return;
-  t.delivery = { ...data, qr: shopAt(t.id).qr || "" };
-  dlg.close();
-  transition(1);
+  if (form.dataset.cart) delete baskets()[t.id];
+  transition(5);
 }
 function orderRows(t, confirmed) {
   const o = t.order,
@@ -2180,7 +1794,10 @@ function orderRows(t, confirmed) {
     ["Delivery partner", d?.carrier],
     ["Tracking ID", d?.tracking],
     ["Expected delivery", d?.eta],
-    ["Total", d?.total || o.amount ? "₹" + (d?.total ?? o.amount) : "To be quoted"],
+    [
+      "Total",
+      d?.total || o.amount ? "₹" + (d?.total ?? o.amount) : "To be quoted",
+    ],
   ].filter(([, v]) => v);
 }
 function orderCard(t, kind) {
@@ -2192,12 +1809,12 @@ function orderCard(t, kind) {
  <div class=receiptHead>${icon(confirmed ? "truck" : "shopping-basket")}<strong>${heading}</strong><small>${esc(o.ref)}</small></div>
  <div class=receiptBody><strong>${esc(o.shop)}</strong> · ${esc(t.user)}
  <dl>${orderRows(t, confirmed)
-      .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`)
-      .join("")}</dl>
+   .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`)
+   .join("")}</dl>
  ${link && /^https:\/\//i.test(link) ? `<a target="_blank" rel="noopener noreferrer" href="${esc(link)}">Track delivery ↗</a>` : ""}
  ${o.pin ? `<a href="https://www.openstreetmap.org/?mlat=${Number(o.pin.split(",")[0])}&mlon=${Number(o.pin.split(",")[1])}" target="_blank" rel=noopener>Delivery pin ↗</a>` : ""}
  ${confirmed ? paymentPanel(t) : ""}
- ${!confirmed && t.state === 5 ? (owner ? btn("Add tracking & confirm", "trackingForm()", "primary wide", "truck") : "<p>Waiting for the business to confirm</p>") : ""}
+ ${!confirmed && t.state === 5 ? "<p>Waiting for the business to confirm</p>" : ""}
  </div></section>`;
 }
 
@@ -2213,41 +1830,16 @@ function suggest(button) {
 }
 function inbox(keepTabs = false) {
   if (!account) return join();
-  let list = visible().sort((a,b)=>Number(!!activeIssue(b))-Number(!!activeIssue(a)));
-  if (owner)
-    list = list.filter(
-      (t) =>
-        enquiryGroup === "All" ||
-        (enquiryGroup === "Issues" ? !!activeIssue(t) : enquiryGroup === "Open"
-          ? !t.state
-          : enquiryGroup === "Orders"
-            ? pendingBooking(t)
-            : [3, 4].includes(t.state)),
-    );
+  let list = visible().sort(
+    (a, b) => Number(!!activeIssue(b)) - Number(!!activeIssue(a)),
+  );
   if (!list.some((t) => t.i === idx)) idx = list[0]?.i ?? -1;
   let t = db.threads[idx];
   if (keepTabs) {
     const rail = $(".queueTabs");
     while (rail.nextElementSibling) rail.nextElementSibling.remove();
   } else if (!owner) main.innerHTML = customerHeading("Chats", !t);
-  else
-    main.innerHTML =
-      shopContext(
-        "Enquiries",
-        filter < 0
-          ? "Customer conversations across your shops."
-          : esc(shopAt(filter).name),
-        5,
-      ) +
-      (filter < 0 ? "" : btn("All shops", "go(1)", "soft")) +
-      tabRow(
-        ["All", "Open", "Orders", "Issues", "Closed"],
-        enquiryGroup,
-        "changeEnquiries",
-      );
   if (!t) {
-    if (owner) main.insertAdjacentHTML("beforeend",
-      emptyMarket("New customer messages will appear here."));
     syncQueueIndicator();
     return;
   }
@@ -2260,10 +1852,8 @@ function inbox(keepTabs = false) {
       "shopping-basket",
     );
   if (t.state === 5)
-    act =
-      (owner ? btn("Confirm order", "trackingForm()", "primary") : "") +
-      btn(owner ? "Decline" : "Cancel request", "transition(4)");
-  if (!owner && t.state===1 && branch(shopAt(t.id)))act="";
+    act = btn(owner ? "Decline" : "Cancel request", "transition(4)");
+  if (!owner && t.state === 1 && branch(shopAt(t.id))) act = "";
   else if ([1, 2].includes(t.state))
     act =
       t.done === owner
@@ -2271,30 +1861,50 @@ function inbox(keepTabs = false) {
         : btn("Mark complete", "transition(2)", "primary");
   const issue = activeIssue(t);
   if (issue && !t.state) act = "";
-  const switcher = list.length > 1
-    ? `<select class="threadPicker" aria-label="Switch conversation" onchange="openThread(Number(this.value))">${list.map(a => `<option value="${a.i}" ${a.i === idx ? "selected" : ""}>${title(a)} · ${esc(a.order?.ref || status(a))}</option>`).join("")}</select>`
-    : "";
-  main.insertAdjacentHTML("beforeend", `<div class="box inbox"><aside class=threads>${list.map((a) => btn('<img alt="" src="' + photo(shopAt(a.id)) + '"><span>' + title(a) + "</span><small>" + status(a) + "</small><span class=muted>" + esc(a.msg.at(-1)?.[1] || "New chat") + "</span>", "openThread(" + a.i + ")", a.i === idx ? "active" : "")).join("")}</aside><section class="chat${lastThreadIdx !== idx ? " chat-pane-enter" : ""}">${switcher}<div class="between body"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><small>${status(t)}</small></div><div class=row>${act}</div></div><div class=log role=log aria-label="Conversation">${t.msg.map(([u, m, ai, card, n]) => (card==="issue" ? issueCard(t,n) : card ? orderCard(t, card) : u === 2 ? "<p class=event>" + esc(m) + "</p>" : '<div class="bubble ' + (u === owner ? "mine" : "") + '">' + (ai ? '<strong class="aiMark">AI</strong>' : "") + esc(m) + "</div>")).join("") || chatWelcome(t)}${orderProgress(t)}</div>${issueBar(t)}${issue && !pending.has(t) ? "" : feedback(t)}${[3, 4].includes(t.state) && !activeIssue(t) ? "<p class=body>This conversation is closed.</p>" : `<form class=compose onsubmit="event.preventDefault();sendText()"><button type=button aria-label="Share details" onclick="shareMenu()">${icon("plus")}</button><textarea id=msg aria-label="Message" placeholder="Write a message…" maxlength="2000" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText()}"></textarea><button class=primary aria-label=Send>${icon("send")}</button></form>`}</section></div>`);
+  const switcher =
+    list.length > 1
+      ? `<select class="threadPicker" aria-label="Switch conversation" onchange="openThread(Number(this.value))">${list.map((a) => `<option value="${a.i}" ${a.i === idx ? "selected" : ""}>${title(a)} · ${esc(a.order?.ref || status(a))}</option>`).join("")}</select>`
+      : "";
+  main.insertAdjacentHTML(
+    "beforeend",
+    `<div class="box inbox"><aside class=threads>${list.map((a) => btn('<img alt="" src="' + photo(shopAt(a.id)) + '"><span>' + title(a) + "</span><small>" + status(a) + "</small><span class=muted>" + esc(a.msg.at(-1)?.[1] || "New chat") + "</span>", "openThread(" + a.i + ")", a.i === idx ? "active" : "")).join("")}</aside><section class="chat${lastThreadIdx !== idx ? " chat-pane-enter" : ""}">${switcher}<div class="between body"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><small>${status(t)}</small></div><div class=row>${act}</div></div><div class=log role=log aria-label="Conversation">${t.msg.map(([u, m, ai, card, n]) => (card === "issue" ? issueCard(t, n) : card ? orderCard(t, card) : u === 2 ? "<p class=event>" + esc(m) + "</p>" : '<div class="bubble ' + (u === owner ? "mine" : "") + '">' + (ai ? '<strong class="aiMark">AI</strong>' : "") + esc(m) + "</div>")).join("") || chatWelcome(t)}${orderProgress(t)}</div>${issueBar(t)}${issue && !pending.has(t) ? "" : feedback(t)}${[3, 4].includes(t.state) && !activeIssue(t) ? "<p class=body>This conversation is closed.</p>" : `<form class=compose onsubmit="event.preventDefault();sendText()"><button type=button aria-label="Share details" onclick="shareMenu()">${icon("plus")}</button><textarea id=msg aria-label="Message" placeholder="Write a message…" maxlength="2000" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText()}"></textarea><button class=primary aria-label=Send>${icon("send")}</button></form>`}</section></div>`,
+  );
   lastThreadIdx = idx;
   syncQueueIndicator();
   if (
     !owner &&
     !t.state &&
-    !issue && !pending.has(db.threads[idx]) &&
+    !issue &&
+    !pending.has(db.threads[idx]) &&
     t.msg.some(([u, m]) => u === 1 && /₹|rs\.?\s*\d|inr|rupees/i.test(m))
   )
     orderSuggestion(db.threads[idx]);
   saveViewState();
   $(".log").scrollTop = $(".log").scrollHeight;
-  $(".log").addEventListener("scroll", scheduleSaveViewState, { passive: true });
+  $(".log").addEventListener("scroll", scheduleSaveViewState, {
+    passive: true,
+  });
   // Resume pre-upgrade reports that never requested a shop response.
   const last = t.msg.at(-1);
-  if (online && issue && !owner && last?.[0] === 0 && !pending.has(t)
-      && !issueAttempts.has(last)) {
+  if (
+    online &&
+    issue &&
+    !owner &&
+    last?.[0] === 0 &&
+    !pending.has(t) &&
+    !issueAttempts.has(last)
+  ) {
     issueAttempts.add(last);
     queueMicrotask(() => {
-      if (activeIssue(t) === issue && last === t.msg.at(-1) && !pending.has(t)
-          && account && !owner && myChat(t)) ask(t, 0);
+      if (
+        activeIssue(t) === issue &&
+        last === t.msg.at(-1) &&
+        !pending.has(t) &&
+        account &&
+        !owner &&
+        myChat(t)
+      )
+        ask(t, 0);
     });
   }
   const activeThread = $(".threads .active");
@@ -2306,7 +1916,13 @@ function sendText() {
   if (!account) return join();
   let v = $("#msg").value.trim();
   if (v) {
-    db.threads[idx].msg.push([owner, v,false,null,activeIssue(db.threads[idx])?"support":null]);
+    db.threads[idx].msg.push([
+      owner,
+      v,
+      false,
+      null,
+      activeIssue(db.threads[idx]) ? "support" : null,
+    ]);
     save();
     inbox();
     ask(db.threads[idx], owner);
@@ -2319,8 +1935,8 @@ function shareMenu() {
     (!owner && !db.threads[idx].state
       ? btn("Send order details", "orderForm()", "soft", "shopping-basket")
       : "") +
-    btn("Requirement list", "share(0)", "", "list") +
-    btn("Address", "share(1)", "", "map-pin"),
+      btn("Requirement list", "share(0)", "", "list") +
+      btn("Address", "share(1)", "", "map-pin"),
   );
 }
 function share(k) {
@@ -2335,21 +1951,30 @@ function submitDetails(k) {
   if (!v) return;
   db.threads[idx].msg.push([
     owner,
-    ["Requirement list", "Address"][k] + "\n" + v,false,null,activeIssue(db.threads[idx])?"support":null,
+    ["Requirement list", "Address"][k] + "\n" + v,
+    false,
+    null,
+    activeIssue(db.threads[idx]) ? "support" : null,
   ]);
   dlg.close();
   save();
   inbox();
   ask(db.threads[idx], owner);
 }
-function transition(n,simulated=false) {
+function transition(n, simulated = false) {
   if (!account) return join();
   let t = db.threads[idx];
-  if (n === 1 && ((!owner && !(simulated && branch(shopAt(t.id)) && myChat(t))) || t.state !== 5 || !t.delivery)) return;
+  if (
+    n === 1 &&
+    ((!owner && !(simulated && branch(shopAt(t.id)) && myChat(t))) ||
+      t.state !== 5 ||
+      !t.delivery)
+  )
+    return;
   if (n === 5 && (owner || t.state || !t.order)) return;
-  if(n===4 && t.state!==5)return;
+  if (n === 4 && t.state !== 5) return;
   if (n === 2) {
-    if(![1,2].includes(t.state)||t.done===owner)return;
+    if (![1, 2].includes(t.state) || t.done === owner) return;
     if (t.state === 2) n = 3;
     else t.done = owner;
   }
@@ -2361,7 +1986,12 @@ function transition(n,simulated=false) {
       (confirmed ? "Order confirmed " : "Order request ") + t.order.ref,
       ...orderRows(t, confirmed).map(([k, v]) => k + ": " + v),
     ].join("\n");
-    t.msg.push([simulated?1:owner, summary, false, confirmed ? "confirmed" : "request"]);
+    t.msg.push([
+      simulated ? 1 : owner,
+      summary,
+      false,
+      confirmed ? "confirmed" : "request",
+    ]);
   } else
     t.msg.push([
       2,
@@ -2377,10 +2007,8 @@ function transition(n,simulated=false) {
   pending.get(t)?.controller.abort();
   pending.delete(t);
   inbox();
-
 }
 function jumpFooterCat(i) {
-  owner = 0;
   saved = false;
   cat = i;
   if (page !== 0) {
@@ -2477,14 +2105,13 @@ function renderFooter() {
         <button type="button" onclick="jumpFooterCat(1)">Groceries</button>
         <button type="button" onclick="jumpFooterCat(2)">Bakery</button>
         <button type="button" onclick="jumpFooterCat(5)">Cafés</button>
-        <button type="button" onclick="owner=0;saved=true;go(0)">Saved nearby</button>
+        <button type="button" onclick="saved=true;go(0)">Saved nearby</button>
       </div>
       <div class="footerCol">
         <h3>${owner ? "Business" : "Quick links"}</h3>
         <button type="button" onclick="locationBox()">Delivery area</button>
         <button type="button" onclick="${account ? "go(1)" : "join(0)"}">${owner ? "Enquiries" : "Chats"}</button>
         <button type="button" onclick="${account ? "go(2)" : "join(0)"}">Bookings</button>
-        <button type="button" onclick="${account ? "switchMode()" : "join(1)"}">${owner ? "Switch to customer" : "List your shop"}</button>
       </div>
     </div>
     <div class="footerBottom">

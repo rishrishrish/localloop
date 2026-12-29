@@ -105,10 +105,8 @@ const activeIssue = (t) => t?.issues?.find((issue) => !issue.resolved);
 function issueBar(t) {
   const issue = activeIssue(t);
   if (issue)
-    return `<div class=issueBar>${btn("View issue", "viewIssue()", "plain")}${owner ? btn("Resolve issue", "resolveIssue()", "soft") : "<small>Awaiting resolution · AI demo</small>"}</div>`;
-  return owner
-    ? ""
-    : `<div class=issueBar>${btn("Raise an issue", "raiseIssue()", "plain", "message-circle")}</div>`;
+    return `<div class=issueBar>${btn("View issue", "viewIssue()", "plain")}${"<small>Awaiting resolution · AI demo</small>"}</div>`;
+  return `<div class=issueBar>${btn("Raise an issue", "raiseIssue()", "plain", "message-circle")}</div>`;
 }
 function issueCard(t, n) {
   const issue = t.issues[n],
@@ -183,42 +181,6 @@ function raiseIssue() {
       delete f.dataset.busy;
       f.querySelector(".primary").disabled = false;
     }
-  };
-}
-function resolveIssue() {
-  const t = db.threads[idx],
-    issue = activeIssue(t);
-  if (!owner || !account || !issue || !myShops(shopAt(t.id))) return;
-  modal(
-    "Resolve issue",
-    `<form><p>${esc(issue.description)}</p>
- <label>Resolution note (optional)<textarea name=note maxlength=600 placeholder="What did you agree with the customer?"></textarea></label>
- <p id=problem role=alert></p><button class=primary>Mark as resolved</button></form>`,
-  );
-  dlg.querySelector("form").onsubmit = (e) => {
-    e.preventDefault();
-    if (activeIssue(t) !== issue || !owner || !myShops(shopAt(t.id))) return;
-    pending.get(t)?.controller.abort();
-    pending.delete(t);
-    issue.note = e.target.elements.note.value.trim();
-    issue.resolved = Date.now();
-    t.msg.push([
-      2,
-      "Issue resolved" + (issue.note ? " · " + issue.note : ""),
-      false,
-      null,
-      "support",
-    ]);
-    try {
-      save();
-    } catch (err) {
-      delete issue.resolved;
-      t.msg.pop();
-      return failure(err);
-    }
-    enquiryGroup = "All";
-    dlg.close();
-    inbox();
   };
 }
 function focusReply() {

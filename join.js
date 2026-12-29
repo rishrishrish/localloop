@@ -1,34 +1,3 @@
-function shopApproval(name) {
-  const panel = document.createElement("dialog");
-  panel.className = "approval";
-  panel.setAttribute("aria-labelledby", "approvalTitle");
-  document.body.append(panel);
-  let approved = false;
-  function paint() {
-    panel.innerHTML = `<div class=approvalArt>${approved ? shopMark : emblem(10)}</div>
-    <small>${approved ? "APPROVED" : "UNDER REVIEW"} · DEMO</small>
-    <h2 id=approvalTitle>${approved ? "Congratulations!" : "We’ve got your listing."}</h2>
-    <p>${approved ? `<strong>${esc(name)}</strong> is live. Customers nearby can now browse your shop and send enquiries.` : `Our admin team will review <strong>${esc(name)}</strong> before it goes live. You can close this window while you wait.`}</p>
-    <button class=primary>${approved ? "Go to dashboard" : "Close"}</button>`;
-    panel.querySelector("button").onclick = advance;
-    panel.querySelector("button").focus();
-  }
-  function advance() {
-    if (approved) {
-      panel.close();
-      panel.remove();
-      return;
-    }
-    approved = true;
-    paint();
-  }
-  panel.oncancel = (e) => {
-    e.preventDefault();
-    advance();
-  };
-  paint();
-  panel.showModal();
-}
 function styleUploads() {
   dlg.querySelectorAll("input[type=file]").forEach((input) => {
     const box = document.createElement("span");
@@ -52,9 +21,9 @@ function styleUploads() {
     refreshUpload();
   });
 }
+const role = 0;
 let account,
   live = false,
-  role = 0,
   phone = "",
   draft = {},
   resendTimer;
@@ -89,7 +58,8 @@ const addressText = (a) =>
 const home = () => customer()?.address || (!account && db.home);
 function quickArea(i) {
   if (customer()) {
-    addresses();customer().area = i;
+    addresses();
+    customer().area = i;
     delete customer().address;
   } else delete db.home;
   db.area = i;
@@ -104,7 +74,10 @@ function locationLabel() {
 }
 const RAW_ERROR_PATTERN =
   /expected pattern|unexpected token|json|load failed|failed to fetch|networkerror|aborterror|timeouterror/i;
-function friendlyError(e, fallback = "Something went wrong. Please try again.") {
+function friendlyError(
+  e,
+  fallback = "Something went wrong. Please try again.",
+) {
   if (!e) return fallback;
   if (e.name === "TimeoutError")
     return "The request took too long. Check your connection and try again.";
@@ -170,27 +143,14 @@ async function start() {
   await loadMedia().catch(() => {});
   const savedState = readViewState();
   if (account) {
-    const p = profiles();
-    if (p[0] || p[1]) {
-      const preferredRole =
-        savedState && p[savedState.owner]
-          ? savedState.owner
-          : p[localStorage.llRole]
-            ? +localStorage.llRole
-            : p[0]
-              ? 0
-              : 1;
-      return enter(preferredRole, savedState);
-    }
-    role = +localStorage.llRole || 0;
+    if (profiles()[role]) return enter(role, savedState);
     render();
     return personal();
   }
   if (!applySavedViewState(savedState)) render();
 }
 function enter(r, restoreState = null) {
-  owner = r;
-  localStorage.llRole = r;
+  r = role;
   me = profiles()[r].name;
   db.area = home()?.area ?? customer()?.area ?? profiles()[1]?.area ?? 0;
   if (restoreState && restoreState.owner === r) {
@@ -202,15 +162,6 @@ function enter(r, restoreState = null) {
   resumeAction = null;
   if (!r && resume) resume();
 }
-function switchMode() {
-  if (!account) {
-    return join(1);
-  }
-  role = 1 - owner;
-  if (profiles()[role]) return enter(role);
-  draft = { name: me, email: profiles()[owner]?.email };
-  personal();
-}
 async function logout() {
   await api("logout");
   location.reload();
@@ -220,45 +171,38 @@ function accountMenu() {
   modal(
     esc(me),
     `<p>${owner ? "Business owner" : "Customer"} · +91 ${account.phone.slice(-10)}<br>${esc(p?.email || "")}</p>` +
-      btn("Edit profile","editProfile()","soft") +
+      btn("Edit profile", "editProfile()", "soft") +
       (!owner
-        ? btn("Saved addresses","addressBook()","soft")+btn(
+        ? btn("Saved addresses", "addressBook()", "soft") +
+          btn(
             esc(addressText(home())) || "Set delivery address",
             "locationBox()",
             "soft",
             "map-pin",
-          ) + btn("Saved nearby", "reset();saved=true;render()", "", "heart")
+          ) +
+          btn("Saved nearby", "reset();saved=true;render()", "", "heart")
         : "") +
-      btn(owner ? "Customer profile" : "Business profile", "switchMode()") +
       btn("Sign out", "logout()", "plain"),
   );
 }
 let resumeAction = null;
 let authIntent;
-function join(r = owner, after = null,intent="signup") {
- authIntent=intent;
+function join(r = owner, after = null, intent = "signup") {
+  authIntent = intent;
   resumeAction = after;
   if (!online)
     return modal(
       "Create an account",
       '<a href="http://127.0.0.1:4178/">Open the local app to sign up</a>',
     );
-  role = r;
   draft = {};
   modal(
-    intent==="login"?"Welcome back":"Join LocalLoop",
-    `<p>${after ? "Sign in to chat or place an order. Your selection will be here when you return." : "Sign in or create an account with your mobile number."}</p><div class=roles>${["Customer", "Shop owner"].map((x, i) => btn(x, "selectRole(" + i + ")", role === i ? "active" : "", i ? "store" : "user")).join("")}</div>
+    intent === "login" ? "Welcome back" : "Join LocalLoop",
+    `<p>${after ? "Sign in to chat or place an order. Your selection will be here when you return." : "Sign in or create an account with your mobile number."}</p>
  <form onsubmit="event.preventDefault();sendCode(this)"><label>Mobile number<div class=mobile>+91<input required type=tel autocomplete=tel-national inputmode=numeric pattern="[6-9][0-9]{9}" oninput="this.value=this.value.replace(/[^0-9]/g,'').replace(/^(91|0)(?=[6-9][0-9]{9}$)/,'').slice(0,10)" name=phone placeholder="10-digit mobile number" value="${phone}"></div></label>
  <small>${live ? "We’ll send an SMS verification code." : "Demo mode · Use a fictional Indian number. Your code appears here instead of an SMS."}</small><p id=problem role=alert></p><button class=primary>Get verification code</button></form>`,
   );
   syncRoleIndicator(true);
-}
-function selectRole(r) {
-  role = r;
-  document
-    .querySelectorAll(".roles button")
-    .forEach((b, i) => b.classList.toggle("active", i === role));
-  syncRoleIndicator();
 }
 async function sendCode(form) {
   if (form) phone = form.elements.phone.value;
@@ -297,9 +241,8 @@ async function checkCode(form) {
       code: form.elements.code.value,
     });
     account = result.account;
-    localStorage.llRole = role;
     if (profiles()[role]) return enter(role);
-    draft = { ...profiles()[1 - role] };
+    draft = {};
     delete draft.address;
     personal();
   } catch (e) {
@@ -309,12 +252,12 @@ async function checkCode(form) {
 }
 function personal() {
   modal(
-    role ? "Owner profile" : "Your profile",
-    `<div class="verifiedLine">${emblem(role ? 0 : 1)}<div><strong>${role ? "Shop owner" : "Customer"}</strong><small>Verified · +91 ${account.phone.slice(-10)}</small></div></div>
+    "Your profile",
+    `<div class="verifiedLine">${emblem(role ? 0 : 1)}<div><strong>${"Customer"}</strong><small>Verified · +91 ${account.phone.slice(-10)}</small></div></div>
  <form onsubmit="event.preventDefault();personalNext(this)">
  <label>Full name<input name=name autocomplete=name required maxlength=70 pattern=".*\\S.*" value="${esc(draft.name || "")}"></label>
  <label>Email ${role ? "" : "(optional)"}<input name=email autocomplete=email type=email ${role ? "required" : ""} value="${esc(draft.email || "")}"></label>
- <button class=primary>${role ? "Continue to shop details" : "Choose delivery location"}</button></form>
+ <button class=primary>${"Choose delivery location"}</button></form>
  ${!role ? btn("Set address later", "skipAddress()", "plain") : ""}${btn("Sign out", "logout()", "plain")}`,
   );
   dlg.querySelector(".between button").onclick = cancelSetup;
@@ -322,16 +265,12 @@ function personal() {
 }
 function cancelSetup(e) {
   e?.preventDefault();
-  if (profiles()[1 - role]) {
-    dlg.oncancel = null;
-    enter(1 - role);
-  } else
-    studioNotice(
-      "Leave setup?",
-      "Your profile isn’t saved yet. If you leave, you’ll need to sign in again.",
-      "Sign out",
-      logout,
-    );
+  studioNotice(
+    "Leave setup?",
+    "Your profile isn’t saved yet. If you leave, you’ll need to sign in again.",
+    "Sign out",
+    logout,
+  );
 }
 function skipAddress() {
   const f = dlg.querySelector("form");
@@ -339,31 +278,11 @@ function skipAddress() {
 }
 function personalNext(f, skip = false) {
   Object.assign(draft, values(f));
-  if (role) return shopSetup();
   if (skip) return finish();
   pickAddress(null, (a) => {
     draft.address = a;
     finish();
   });
-}
-function shopSetup() {
-  modal(
-    "Your business",
-    `<form onsubmit="event.preventDefault();shopNext(this)">
- <label>Shop or service name<input name=business required maxlength=60 pattern=".*\\S.*"></label><label>Category<select name=category>${options(cats.slice(1), 0)}</select></label>
- <label>What do you offer?<textarea required maxlength=500 name=description placeholder="Products, services and specialties"></textarea></label>
- ${hoursPicker()}
- <label>Free delivery radius<select name=radius><option value=2>2 km</option><option value=2.5>2.5 km</option><option value=3 selected>3 km</option></select></label>
- ${mediaFields()}<p id=problem role=alert></p><button class=primary>Choose shop location</button></form>${btn("Back", "personal()", "plain")}`,
-  );
-  dlg.querySelector(".between button").onclick = cancelSetup;
-  dlg.scrollTop = 0;
-}
-function mediaFields(s={}) {
-  const saved=media.get(s.mediaId);
-  return `${photoFields(false,s.mediaId)}
-  <label>Brochure or menu (optional)<input class=brochure type=file accept="application/pdf,image/jpeg,image/png,image/webp"></label>
-  <small>${saved?.file?"Saved: "+esc(saved.fileName)+". Choose a file to replace it.":"PDF or image up to 5 MB"}</small><label>Payment QR (optional)<input class=qrFile type=file accept="image/png,image/jpeg,image/webp" onchange="previewQR(this)"></label><div id=qrPreview>${s.qr ? qrPreview(s.qr) : ""}</div><small>Upload a cropped payment QR. Without one, orders show a non-payable demo code.</small>`;
 }
 const media = new Map();
 async function mediaStore() {
@@ -416,7 +335,9 @@ function openFileViewer({
   const isGallery = Array.isArray(images) && images.length > 0;
   const activeUrl = () => (isGallery ? images[current] : url);
   const activeDownloadName = () =>
-    isGallery ? `${(title || "photo").replace(/[^\w-]+/g, "-")}-${current + 1}` : fileName;
+    isGallery
+      ? `${(title || "photo").replace(/[^\w-]+/g, "-")}-${current + 1}`
+      : fileName;
 
   viewer.innerHTML = `<div class="viewerHead">
     <div class="viewerMeta">
@@ -500,8 +421,10 @@ function openFileViewer({
       img.src = activeUrl();
       img.classList.add("swap");
     }
-    if (caption) caption.textContent = `Photo ${current + 1} of ${images.length}`;
-    if (badgeEl) badgeEl.textContent = `PHOTO ${current + 1} / ${images.length}`;
+    if (caption)
+      caption.textContent = `Photo ${current + 1} of ${images.length}`;
+    if (badgeEl)
+      badgeEl.textContent = `PHOTO ${current + 1} / ${images.length}`;
     if (dlTop) {
       dlTop.href = activeUrl();
       dlTop.download = activeDownloadName();
@@ -514,20 +437,35 @@ function openFileViewer({
       const active = i === current;
       b.classList.toggle("active", active);
       b.setAttribute("aria-selected", String(active));
-      if (active) b.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      if (active)
+        b.scrollIntoView({
+          behavior: "smooth",
+          inline: "center",
+          block: "nearest",
+        });
     });
   };
 
   viewer.querySelector(".viewerClose").onclick = () => viewer.close();
-  viewer.querySelector(".zoomIn")?.addEventListener("click", () => applyZoom(zoom + 0.5));
-  viewer.querySelector(".zoomOut")?.addEventListener("click", () => applyZoom(zoom - 0.5));
+  viewer
+    .querySelector(".zoomIn")
+    ?.addEventListener("click", () => applyZoom(zoom + 0.5));
+  viewer
+    .querySelector(".zoomOut")
+    ?.addEventListener("click", () => applyZoom(zoom - 0.5));
   resetBtn?.addEventListener("click", () => applyZoom(1));
   img?.addEventListener("dblclick", () => applyZoom(zoom > 1 ? 1 : 2));
-  viewer.querySelector(".stageNav.prev")?.addEventListener("click", () => setSlide(current - 1));
-  viewer.querySelector(".stageNav.next")?.addEventListener("click", () => setSlide(current + 1));
-  viewer.querySelectorAll(".viewerThumb").forEach((b) =>
-    b.addEventListener("click", () => setSlide(Number(b.dataset.index))),
-  );
+  viewer
+    .querySelector(".stageNav.prev")
+    ?.addEventListener("click", () => setSlide(current - 1));
+  viewer
+    .querySelector(".stageNav.next")
+    ?.addEventListener("click", () => setSlide(current + 1));
+  viewer
+    .querySelectorAll(".viewerThumb")
+    .forEach((b) =>
+      b.addEventListener("click", () => setSlide(Number(b.dataset.index))),
+    );
   // Click on backdrop outside viewer card closes it smoothly
   viewer.addEventListener("click", (e) => {
     if (e.target === viewer) viewer.close();
@@ -556,8 +494,7 @@ function openBrochure(mediaId) {
   if (!data?.file) return;
   const shop = db.shops.find((x) => x.mediaId === mediaId);
   const isPdf =
-    data.fileType === "application/pdf" ||
-    /\.pdf$/i.test(data.fileName || "");
+    data.fileType === "application/pdf" || /\.pdf$/i.test(data.fileName || "");
   openFileViewer({
     title: shop ? `${shop.name} brochure` : "Shop brochure",
     badge: isPdf ? "PDF BROCHURE" : "BROCHURE IMAGE",
@@ -594,13 +531,14 @@ async function loadMedia() {
 async function filesFor(f, existing) {
   const images = [...f.photoDraft],
     file = f.querySelector(".brochure")?.files[0];
-  if (images.length > 5)
-    throw new Error("You can upload up to 5 shop photos.");
+  if (images.length > 5) throw new Error("You can upload up to 5 shop photos.");
   for (const img of images) {
     if (!["image/png", "image/jpeg", "image/webp"].includes(img.type))
       throw new Error("Shop photos must be PNG, JPG, or WebP images.");
     if (img.size > 5242880)
-      throw new Error(`"${img.name}" is larger than 5 MB. Choose a smaller photo.`);
+      throw new Error(
+        `"${img.name}" is larger than 5 MB. Choose a smaller photo.`,
+      );
   }
   if (file) {
     if (
@@ -615,8 +553,14 @@ async function filesFor(f, existing) {
 
   const previous = existing && media.get(existing);
   const newImages = images;
-  if (!file && previous && images.length===previous.raw.images.length && images.every((img,i)=>img===previous.raw.images[i]))return existing;
-  if (!images.length && !file && !previous?.raw.file)return;
+  if (
+    !file &&
+    previous &&
+    images.length === previous.raw.images.length &&
+    images.every((img, i) => img === previous.raw.images[i])
+  )
+    return existing;
+  if (!images.length && !file && !previous?.raw.file) return;
   const newFile = file || previous?.raw.file;
   const id =
       crypto.randomUUID?.() ??
@@ -633,49 +577,9 @@ async function filesFor(f, existing) {
   expose(id, { images: newImages, file: newFile });
   return id;
 }
-async function shopNext(f) {
-  if (f.dataset.busy) return;
-  const v = values(f);
-  if (!v) return;
-  try {
-    f.dataset.busy = "1";
-    const mediaId = await filesFor(f);
-    draft.shop = {
-      qr: f.querySelector("#qrPreview img")?.src || "",
-      mediaId,
-      name: v.business,
-      cat: +v.category + 1,
-      desc: v.description,
-      schedule: validateHours(f.querySelector(".hours")),
-      hours: scheduleLabel(validateHours(f.querySelector(".hours"))),
-      radius: +v.radius,
-      open: true,
-      x: 0,
-      y: 0,
-      rating: 0,
-      member: uid(),
-    };
-    pickAddress(null, (a) => {
-      draft.shop.address = a;
-      draft.shop.area = a.area;
-      finish();
-    });
-  } catch (e) {
-    failure(
-      e instanceof TypeError || e instanceof DOMException
-        ? new Error(
-            "Couldn’t save the upload on this device. Check browser storage or try a smaller file.",
-          )
-        : e,
-    );
-  } finally {
-    delete f.dataset.busy;
-  }
-}
 function finish() {
   db.members ??= {};
   db.members[uid()] ??= {};
-  if (role) db.shops.push(draft.shop);
   db.members[uid()][role] = {
     name: draft.name,
     email: draft.email,
@@ -686,7 +590,6 @@ function finish() {
   dlg.oncancel = null;
   save();
   enter(role);
-  if (role) shopApproval(draft.shop.name);
 }
 function extras(s) {
   const data = media.get(s.mediaId);
@@ -782,26 +685,37 @@ function pickAddress(initial, done) {
       ),
     ].join(", ");
   async function lookup(params) {
-    const direct = new URL(params.q ? "https://photon.komoot.io/api/" : "https://photon.komoot.io/reverse");
-    direct.search = new URLSearchParams({...params, lang:"en", ...(params.q ? {limit:5,countrycode:"IN"} : {})});
-    for(const url of [direct, "/api/place?"+new URLSearchParams(params)]){
+    const direct = new URL(
+      params.q
+        ? "https://photon.komoot.io/api/"
+        : "https://photon.komoot.io/reverse",
+    );
+    direct.search = new URLSearchParams({
+      ...params,
+      lang: "en",
+      ...(params.q ? { limit: 5, countrycode: "IN" } : {}),
+    });
+    for (const url of [direct, "/api/place?" + new URLSearchParams(params)]) {
       try {
-        const response=await fetch(url,{signal:AbortSignal.timeout(3500),referrerPolicy:"no-referrer"});
-        if(response.ok){
-          const {features}=await response.json();
-          if(Array.isArray(features))return features;
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(3500),
+          referrerPolicy: "no-referrer",
+        });
+        if (response.ok) {
+          const { features } = await response.json();
+          if (Array.isArray(features)) return features;
         }
       } catch {}
     }
     throw Error("Address lookup unavailable");
   }
-  const locate=get(".mapToolbar button");
-  let gps=0;
-  function clearLocationStatus(){
+  const locate = get(".mapToolbar button");
+  let gps = 0;
+  function clearLocationStatus() {
     gps++;
-    locate.disabled=false;
+    locate.disabled = false;
     locate.removeAttribute("aria-busy");
-    get(".mapError").textContent="";
+    get(".mapError").textContent = "";
   }
   function update() {
     const p = map.getCenter();
@@ -809,7 +723,7 @@ function pickAddress(initial, done) {
     const key = pin.map((x) => x.toFixed(5)).join(",");
     if (key === lastKey) return;
     const first = !lastKey;
-    if(!first)clearLocationStatus();
+    if (!first) clearLocationStatus();
     lastKey = key;
     const id = ++generation;
     clearTimeout(timer);
@@ -894,7 +808,10 @@ function pickAddress(initial, done) {
           "Search unavailable. Move the pin or enter your address manually.";
     }
   }
-  get(".findButton").onclick = () => {clearLocationStatus();find()};
+  get(".findButton").onclick = () => {
+    clearLocationStatus();
+    find();
+  };
   search.oninput = () => {
     queryId++;
     matches.replaceChildren();
@@ -916,27 +833,31 @@ function pickAddress(initial, done) {
   };
   locate.onclick = () => {
     clearLocationStatus();
-    const request=++gps;
-    const notice=get(".mapError");
-    const fail=err=>{
-      if(request!==gps||!box.open||step.hidden)return;
+    const request = ++gps;
+    const notice = get(".mapError");
+    const fail = (err) => {
+      if (request !== gps || !box.open || step.hidden) return;
       clearLocationStatus();
-      notice.textContent=err?.code===1
-        ? "Location access is off. Allow it in your browser or move the pin."
-        : "Couldn’t locate you. Search for a street or move the pin.";
+      notice.textContent =
+        err?.code === 1
+          ? "Location access is off. Allow it in your browser or move the pin."
+          : "Couldn’t locate you. Search for a street or move the pin.";
     };
-    if(!navigator.geolocation)return fail();
-    locate.disabled=true;
-    locate.setAttribute("aria-busy","true");
-    notice.textContent="Finding your location…";
+    if (!navigator.geolocation) return fail();
+    locate.disabled = true;
+    locate.setAttribute("aria-busy", "true");
+    notice.textContent = "Finding your location…";
     navigator.geolocation.getCurrentPosition(
-      ({coords:c})=>{
-        if(request!==gps||!box.open||step.hidden)return;
+      ({ coords: c }) => {
+        if (request !== gps || !box.open || step.hidden) return;
         clearLocationStatus();
-        lastKey="gps";
-        map.setView([c.latitude,c.longitude],18,{animate:false});
+        lastKey = "gps";
+        map.setView([c.latitude, c.longitude], 18, { animate: false });
         update();
-      },fail,{timeout:10000,maximumAge:60000,enableHighAccuracy:true});
+      },
+      fail,
+      { timeout: 10000, maximumAge: 60000, enableHighAccuracy: true },
+    );
   };
   for (const el of form.elements)
     if (el.name) el.value = initial?.[el.name] || "";
@@ -950,17 +871,20 @@ function pickAddress(initial, done) {
     form.elements.unit.focus();
     box.scrollTop = 0;
   };
-  get(".manual").onclick=()=>{
-    generation++;clearTimeout(timer);
-    confirmPin.disabled=false;confirmPin.textContent="Use this pin";
-    position.textContent="Enter the address for your selected pin.";
+  get(".manual").onclick = () => {
+    generation++;
+    clearTimeout(timer);
+    confirmPin.disabled = false;
+    confirmPin.textContent = "Use this pin";
+    position.textContent = "Enter the address for your selected pin.";
     confirmPin.click();
   };
   get("form button.soft").onclick = () => {
     form.hidden = true;
     step.hidden = false;
     map.invalidateSize();
-    lastKey="";update();
+    lastKey = "";
+    update();
   };
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -979,20 +903,15 @@ function pickAddress(initial, done) {
 }
 function chooseHome() {
   pickAddress(home(), (a) => {
-    if (customer()){addresses();customer().address = a;customer().area=a.area;addresses();}
-    else db.home = a;
+    if (customer()) {
+      addresses();
+      customer().address = a;
+      customer().area = a.area;
+      addresses();
+    } else db.home = a;
     db.area = a.area;
     save();
     reset();
-  });
-}
-function changeShopPin(i) {
-  const s = shopAt(i);
-  pickAddress(s.address, (a) => {
-    s.address = a;
-    s.area = a.area;
-    save();
-    go(page === 3 ? 3 : 0);
   });
 }
 function orderPin() {
@@ -1003,63 +922,6 @@ function orderPin() {
 }
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-function hoursPicker(s = {}) {
-  const h = s.schedule || {};
-  return `<fieldset class=hours><legend>Opening hours</legend>
- <div class=week>${weekdays.map((day, i) => `<button type=button aria-pressed="${!!h.days?.includes(i)}" onclick="toggleDay(this)">${day}</button>`).join("")}</div>
- <div class=times><label>Start time<input type=time step=60 value="${h.start || ""}" oninput="validateHours(this.closest('fieldset'))"></label>
- <label>End time<input type=time step=60 value="${h.end || ""}" oninput="validateHours(this.closest('fieldset'))"></label></div>
- <small aria-live=polite>${h ? hoursHint(h) : ""}</small>
- ${!s.schedule && s.hours ? "<small>Current hours · " + esc(s.hours) + "</small>" : ""}</fieldset>`;
-}
-function hoursHint(h) {
-  if (!h.days?.length) return "Select the days you open. Times are in IST.";
-  return (
-    "IST · " +
-    (h.end < h.start
-      ? "Closes the following day"
-      : "Same hours for each selected day")
-  );
-}
-function toggleDay(button) {
-  button.setAttribute(
-    "aria-pressed",
-    button.getAttribute("aria-pressed") !== "true",
-  );
-  validateHours(button.closest("fieldset"));
-}
-function validateHours(box) {
-  const days = [...box.querySelectorAll("button")].flatMap((b, i) =>
-    b.getAttribute("aria-pressed") === "true" ? [i] : [],
-  );
-  const [a, b] = box.querySelectorAll("input");
-  const start = a.value,
-    end = b.value;
-  const active = !!(days.length || start || end);
-  a.required = b.required = active;
-  a.setCustomValidity(
-    active && !days.length
-      ? "Select at least one opening day before setting hours."
-      : active && !start
-        ? "Choose an opening start time."
-        : "",
-  );
-  b.setCustomValidity(
-    active && !end
-      ? "Choose a closing end time."
-      : start && start === end
-        ? "Closing time must be different from opening time."
-        : "",
-  );
-  const h = { days, start, end };
-  box.querySelector("small").textContent =
-    a.validationMessage && !days.length
-      ? a.validationMessage
-      : start && start === end
-        ? b.validationMessage
-        : hoursHint(h);
-  return active ? h : null;
-}
 function scheduleLabel(h) {
   return h
     ? (h.days.length === 7

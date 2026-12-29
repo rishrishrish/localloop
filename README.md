@@ -10,12 +10,11 @@ Use Node 22.23 or newer and Chrome. Run `npm ci`, then `npm start`. Open http://
 
 - Add products from several shops. Open Baskets to resume. Check quantities, address, date, time and price before sending. Editing the item list clears the calculated amount.
 - For sample shops, choose Simulate acceptance and Simulate delivery in chat, then mark complete. Use Bookings to order again with a fresh time and price.
-- To try manual fulfilment, create a shop in Business. Approval is simulated. Switch to Customer in the same browser, request an order from that listing, then switch back to confirm and add tracking. Both parties mark the order complete.
 - Use the account menu to edit a profile and manage delivery addresses.
 
 ## Test and deploy
 
-Run `npm test` for local browser tests. With a fresh demo server running, run `node gate.cjs`, `node signup-test.cjs` and `OWNER_FIRST=1 node signup-test.cjs`. Use LOOP_URL to override the localhost URL. Tests use fictional data. The optional chat-test.cjs makes external model requests.
+Run npm test with the local demo server running. This customer app is independent of the business workspace at https://localloop-business.vercel.app. Demo data is separate.
 
 Deploy from the repository root on Vercel. Use `npm run build` and public as the output directory. Set a random private SESSION_SECRET and GROQ_API_KEY in Vercel. The API uses signed cookies for demo sessions. The local server uses SQLite. The ignored vercel-demo folder is obsolete.
 
@@ -24,12 +23,6 @@ Deploy from the repository root on Vercel. Use `npm run build` and public as the
 Use fictional information only. Local browser storage holds profiles, shops, uploads, conversations and bookings. They do not sync across devices or origins. Signing out does not erase browser data. Groq can receive conversation content and shop data. Map searches and pin coordinates use Photon and map tiles use OpenStreetMap. No payments or deliveries are processed. Real deployment requires verified identity, server-side authorization and storage, shared rate limits, merchant review and a privacy and retention policy.
 
 Icons from Lucide, DM Sans from Fontsource, maps via Leaflet and OpenStreetMap, QR codes via qrcode-generator. Legacy photos from Unsplash.
-
-## Gallery and issue walkthrough
-
-Upload an optional payment QR during shop setup or edit it later. Use a mock QR. Drag saved thumbnails or use the grip with the left and right arrow keys. The first photo is the cover. Save changes to apply removals and ordering.
-
-For a two-sided test, create a listing, switch to Customer in the same browser and open that shop’s chat. Choose Raise an issue and include a description and one to five fictional photos. Switch back to Business and open Enquiries → Issues. Review the images, reply and resolve with an optional note. This also works for completed bookings. Sample shops have no signed-in operator. Issue photos stay in browser storage and are not uploaded to a real merchant.
 
 Open issues use Groq to simulate the other participant. The model receives the issue description, photo count, item summary and conversation since the report. Image files stay local. The owner controls resolution. Run node issue-reply-test.cjs against the local demo server to check the flow with stubbed replies. LIVE_REPLY=1 with the server-side key configured exercises Groq using fictional text.
 

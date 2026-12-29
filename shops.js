@@ -76,12 +76,13 @@ function showShop(i) {
     <button class="saveShop plain" aria-pressed="${savedList().includes(i)}" onclick="favorite(${i},this)">${icon("heart")}<span>Save shop</span></button></div>
     <section class=shopFront>
       <div class=shopIntro><div class=shopType>${emblem(s.cat)} ${cats[s.cat]} · ${esc(localName(s))}</div>
-      <h1>${esc(s.name)}</h1><p>${esc(s.desc)}</p>
-      <div class=shopFacts><strong>${s.open===false ? "Orders paused" : isOpen(s) ? "Open now" : "Closed now"}</strong> · ${dist(s).toFixed(1)} km away${s.rating ? " · ★ " + s.rating : ""}</div></div>
+      <h1>${esc(s.name)}</h1>${branch(s) ? "" : "<p>" + esc(s.desc) + "</p>"}
+      <div class=shopFacts><strong>${s.open === false ? "Orders paused" : isOpen(s) ? "Open now" : "Closed now"}</strong> · ${dist(s).toFixed(1)} km away${s.rating ? " · ★ " + s.rating : ""}</div><div class=deliveryLine>${services ? "Service area" : "Free delivery within"} ${esc(s.radius)} km ${s.hours ? " · " + esc(s.hours) : ""}</div></div>
       <img class=frontArt alt="" src="${photo(s)}">
     </section>
-    <div class=shopLayout><section class=shopMenu><h2>${services ? "Services" : s.cat === 8 || s.cat === 5 || s.cat === 2 ? "Menu" : "Shop selection"}</h2>
-    ${branch(s) ? "<small>Sample prices</small>" : ""}
+    <div class=shopLayout><section class=shopMenu><div class=menuHead><h2>${services ? "Services" : s.cat === 8 || s.cat === 5 || s.cat === 2 ? "Menu" : "Products"}</h2>
+    ${items.length ? `<label class=menuFind>${icon("search")}<input type=search aria-label="Search this shop" placeholder="Search this shop" oninput="findItem(this.value)"></label>` : ""}</div>
+    <p id=noItem hidden>No matches. Try another name or ask the shop in chat.</p><div class=menuItems>
     ${
       items
         .map(
@@ -89,14 +90,40 @@ function showShop(i) {
             { label, price },
             j,
           ) => `<div class="product between"><div class=itemText><strong>${esc(label)}</strong><span>₹${esc(price)}</span></div>
-    ${active ? "" : `<div class="quantity row" data-price="${esc(price)}"><button aria-label="Remove ${esc(label)}" onclick="quantity(${j},-1)">−</button><output>0</output><button aria-label="Add ${esc(label)}" onclick="quantity(${j},1)">+</button></div>`}</div>`,
+    ${active ? "" : `<div class="quantity row" data-price="${esc(price)}"><button aria-label="Remove ${esc(label)}" onclick="quantity(${j},-1)">−</button><output>0</output><button aria-label="Add ${esc(label)}" onclick="quantity(${j},1)"><span>Add</span>+</button></div>`}</div>`,
         )
         .join("") ||
       "<p>Ask the shop about availability and prices in chat.</p>"
     }
-    </section>
-    <aside class=shopInfo><h2>Shop details</h2><p>Free delivery within ${s.radius} km.</p>${extras(s)}</aside></div>
-    <div class=storeActions>${chat}${items.length && !active ? `<button class=primary id=review onclick="review(${i})"></button>` : ""}</div>`;
+    </div>${branch(s) ? "<small class=priceNote>Demo catalogue · Sample prices</small>" : ""}${extras(s)}</section>
+    <aside class=shopInfo>
+    ${items.length && !active ? `<div class=bagPaper><h2>${icon("shopping-basket")} Your selection</h2><div id=bagLines aria-live=polite></div></div>` : ""}
+    <div class=storeActions>${items.length && !active ? `<button class=primary id=review onclick="review(${i})"></button>` : ""}${chat}</div></aside></div>`;
   if ($("#review")) showBasket();
   scrollTo({ top: 0, behavior: "instant" });
+}
+
+function findItem(value) {
+  const words = value.trim().toLowerCase().split(/\s+/);
+  let found = 0;
+  document.querySelectorAll(".menuItems .product").forEach((row) => {
+    const label = row.querySelector("strong").textContent.toLowerCase();
+    row.hidden = !words.every((word) => label.includes(word));
+    if (!row.hidden) found++;
+  });
+  $("#noItem").hidden = !!found;
+}
+function paintBag(total) {
+  const items = menuFor(shopAt(basketShop));
+  const lines = basket
+    .map((qty, j) =>
+      qty
+        ? `<div><span>${qty} × ${esc(items[j].label)}</span><b>₹${(qty * items[j].price).toLocaleString("en-IN")}</b></div>`
+        : "",
+    )
+    .join("");
+  $("#bagLines").innerHTML = lines
+    ? lines +
+      `<div class=subtotal><strong>Subtotal</strong><b>₹${total.toLocaleString("en-IN")}</b></div>`
+    : "<p>Tap Add beside an item to see your total here.</p>";
 }

@@ -5952,3 +5952,60 @@ main:not(.merchantDesk) > .deskTitle { margin-bottom: 16px; }
 .picker .position {text-align:left;background:#e1f3eb;color:#163f39;font-weight:650;line-height:1.4}
 .picker .findButton {background:#172847;color:white}
 .picker .manual {padding:8px;font-size:14px}
+
+header nav.memberNav .navBar .navDock{flex:1;width:100%;border:none}
+@media(max-width:760px){
+header nav.siteNav.guestNav{grid-template-areas:"brand login signup" "location location location"}
+header nav.siteNav.guestNav .workspaceBadge{display:none}
+header nav.memberNav .navBar .navDock button{flex:1;min-width:0}
+}
+
+main.shopPage{max-width:1100px;margin-inline:auto}
+.shopPage .shopFront{display:grid;grid-template-columns:210px minmax(0,1fr);background:transparent;border:0;border-radius:0;gap:26px;padding:0 0 24px;border-bottom:1px solid #17284729}
+.shopPage .frontArt{display:block;grid-area:1/1;aspect-ratio:2/1;object-fit:cover;height:auto;border-radius:15px}
+.shopPage .shopIntro{padding:0}
+.shopPage .shopType{font-size:13px;color:#54627a;gap:6px}
+.shopPage .shopType svg{width:21px;height:21px}
+.shopPage .shopFront h1{font-size:clamp(26px,3vw,40px);letter-spacing:-.035em;color:#172847;margin:6px 0 10px}
+.deliveryLine{color:#53617a;margin-top:5px;font-size:14px}
+.shopPage .shopLayout{grid-template-columns:minmax(0,1fr) minmax(290px,32%);gap:5%;margin:24px 0 55px}
+.shopPage .shopLayout h2{font-size:24px;margin:0;letter-spacing:-.035em}
+.menuHead,.menuFind,.shopInfo h2,#bagLines>div{display:flex;align-items:center;gap:10px}
+.menuHead,#bagLines>div{justify-content:space-between}
+.menuFind{margin:0;padding:0 14px;background:#fff;border:1px solid #17284730;border-radius:12px;max-width:57%;color:#54627a}
+.menuFind:focus-within{outline:2px solid #2449c6}
+.menuFind input[type=search]{min-width:0;width:100%;padding:11px 0;margin:0;border:0;background:none;outline:none;font-size:16px}
+.menuItems{margin:16px 0 12px}
+.shopPage .menuItems .product{padding:16px 0;border-top:1px solid #1728471c;border-bottom:0;margin:0;justify-content:space-between}
+.shopPage .product[hidden],.shopPage .quantity.zero>:not(:last-child),.quantity:not(.zero) button span{display:none}
+.shopPage .quantity{background:#2449c6;color:white;border-radius:12px;gap:0;flex:none}
+.shopPage .quantity button{background:transparent;color:inherit;border:0;box-shadow:none;font-size:18px}
+.shopPage .quantity output{min-width:24px;text-align:center;color:inherit}
+.shopPage .quantity.zero{background:#fff;color:#2449c6;box-shadow:inset 0 0 0 1px #2449c680}
+.shopPage .quantity.zero button{width:100px;gap:9px;font-weight:700;font-size:15px}
+.shopPage .quantity.zero button:hover{background:#e9eeff}
+.priceNote{color:#59677e}
+.shopPage .shopInfo{background:#fff4d6;padding:22px;position:sticky;top:100px;border-radius:16px}
+.shopInfo h2 i{color:#2449c6}
+#bagLines{margin:18px 0;max-height:38vh;overflow:auto}
+#bagLines>div{font-size:14px;margin-top:10px;align-items:baseline}
+#bagLines b{white-space:nowrap}
+.subtotal{padding-top:14px;border-top:1px dashed #17284755}
+.shopInfo .storeActions{position:static;display:grid;background:none;padding:0;border:0}
+.storeActions #review:disabled{display:none}
+.shopInfo .soft{background:white;color:#172847}
+@media(max-width:780px){
+.shopPage .shopFront{grid-template-columns:minmax(0,1fr) 29%;gap:12px;padding-bottom:18px}
+.shopPage .frontArt{grid-area:1/2;aspect-ratio:1.9;object-position:center}
+.shopPage .shopLayout{display:block;margin-top:18px}
+.shopPage .shopLayout h2{font-size:21px}
+.shopPage .shopFacts,.deliveryLine{font-size:12px;line-height:1.45}
+.shopPage .shopInfo{position:sticky;top:auto;bottom:0;padding:12px 0;background:#fffdf7;border-radius:0;z-index:4;border-top:1px solid #17284724;margin-top:18px}
+body:has(.memberNav) .shopPage .shopInfo{bottom:calc(76px + env(safe-area-inset-bottom))}
+.bagPaper{display:none}
+.shopPage .shopInfo .storeActions{display:flex;flex-direction:row-reverse}
+.shopInfo .soft{background:#e9eeff;font-size:14px}
+.shopInfo #review{flex:1.6}
+.menuFind{gap:5px;padding:0 8px}
+.shopPage .quantity.zero button{width:90px}
+}
