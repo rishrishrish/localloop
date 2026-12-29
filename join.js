@@ -359,14 +359,11 @@ function shopSetup() {
   dlg.querySelector(".between button").onclick = cancelSetup;
   dlg.scrollTop = 0;
 }
-function mediaFields() {
-  return `<label>Shop photos (optional)<input type=file accept="image/jpeg,image/png,image/webp" multiple onchange="previews(this)" class=photos></label><small>Up to 5 photos, 5 MB each. First photo is the cover.</small><div class=gallery></div><label>Brochure or menu (optional)<input class=brochure type=file accept="application/pdf,image/jpeg,image/png,image/webp"></label><small>PDF or image up to 5 MB</small>`;
-}
-function previews(input) {
-  input.form.querySelector(".gallery").innerHTML = Array.from(input.files)
-    .slice(0, 5)
-    .map((f) => '<img alt="Shop preview" src="' + URL.createObjectURL(f) + '">')
-    .join("");
+function mediaFields(s={}) {
+  const saved=media.get(s.mediaId);
+  return `${photoFields(false,s.mediaId)}
+  <label>Brochure or menu (optional)<input class=brochure type=file accept="application/pdf,image/jpeg,image/png,image/webp"></label>
+  <small>${saved?.file?"Saved: "+esc(saved.fileName)+". Choose a file to replace it.":"PDF or image up to 5 MB"}</small><label>Payment QR (optional)<input class=qrFile type=file accept="image/png,image/jpeg,image/webp" onchange="previewQR(this)"></label><div id=qrPreview>${s.qr ? qrPreview(s.qr) : ""}</div><small>Upload a cropped payment QR. Without one, orders show a non-payable demo code.</small>`;
 }
 const media = new Map();
 async function mediaStore() {
@@ -575,7 +572,7 @@ function openGallery(mediaId, startIndex = 0) {
   if (!data?.images?.length) return;
   const shop = db.shops.find((x) => x.mediaId === mediaId);
   openFileViewer({
-    title: shop ? shop.name : "Shop photos",
+    title: shop ? shop.name : "Issue photos",
     badge: `PHOTO ${startIndex + 1} / ${data.images.length}`,
     images: data.images,
     startIndex,
@@ -595,8 +592,8 @@ async function loadMedia() {
   });
 }
 async function filesFor(f, existing) {
-  const images = Array.from(f.querySelector(".photos").files),
-    file = f.querySelector(".brochure").files[0];
+  const images = [...f.photoDraft],
+    file = f.querySelector(".brochure")?.files[0];
   if (images.length > 5)
     throw new Error("You can upload up to 5 shop photos.");
   for (const img of images) {
@@ -615,9 +612,11 @@ async function filesFor(f, existing) {
     if (file.size > 5242880)
       throw new Error("The brochure file must be 5 MB or smaller.");
   }
-  if (!images.length && !file) return existing;
+
   const previous = existing && media.get(existing);
-  const newImages = images.length ? images : previous?.raw.images || [];
+  const newImages = images;
+  if (!file && previous && images.length===previous.raw.images.length && images.every((img,i)=>img===previous.raw.images[i]))return existing;
+  if (!images.length && !file && !previous?.raw.file)return;
   const newFile = file || previous?.raw.file;
   const id =
       crypto.randomUUID?.() ??
@@ -642,6 +641,7 @@ async function shopNext(f) {
     f.dataset.busy = "1";
     const mediaId = await filesFor(f);
     draft.shop = {
+      qr: f.querySelector("#qrPreview img")?.src || "",
       mediaId,
       name: v.business,
       cat: +v.category + 1,

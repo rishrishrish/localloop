@@ -53,12 +53,42 @@ const { chromium } = require("playwright"),
     await fill("description", "Fresh produce");
     await p.setInputFiles(".photos", "assets/1.jpg");
     await p.setInputFiles(".brochure", "assets/2.jpg");
+    await p.locator("input.qrFile").setInputFiles({
+      name: "mock.png",
+      mimeType: "image/png",
+      buffer: await p
+        .evaluate(() => {
+          const c = qrcode(0, "M");
+          c.addData("Test only");
+          c.make();
+          const el = document.createElement("canvas");
+          el.width = el.height = 300;
+          const ctx = el.getContext("2d");
+          ctx.fillStyle = "white";
+          ctx.fillRect(0, 0, 300, 300);
+          ctx.fillStyle = "black";
+          for (let i = 0; i < c.getModuleCount(); i++)
+            for (let j = 0; j < c.getModuleCount(); j++)
+              if (c.isDark(i, j))
+                ctx.fillRect(40 + j * 10, 40 + i * 10, 10, 10);
+          return el.toDataURL().split(",")[1];
+        })
+        .then((x) => Buffer.from(x, "base64")),
+    });
+    await p.waitForSelector("#qrPreview img");
     await click("Choose shop location");
     await address();
     await p.getByText("We’ve got your listing.").waitFor();
     await p.locator(".approval button").click();
     await click("Go to dashboard");
     await p.getByText("Mira Market").waitFor();
+    assert(
+      await p.evaluate(() =>
+        db.shops
+          .find((s) => s.name === "Mira Market")
+          .qr.startsWith("data:image/png"),
+      ),
+    );
     assert.equal(await p.locator("article").count(), 1);
     await p.reload();
     await click("Customer");

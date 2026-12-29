@@ -24,3 +24,9 @@ Deploy from the repository root on Vercel. Use `npm run build` and public as the
 Use fictional information only. Local browser storage holds profiles, shops, uploads, conversations and bookings. They do not sync across devices or origins. Signing out does not erase browser data. Groq can receive conversation content and shop data. Map searches and pin coordinates use Photon and map tiles use OpenStreetMap. No payments or deliveries are processed. Real deployment requires verified identity, server-side authorization and storage, shared rate limits, merchant review and a privacy and retention policy.
 
 Icons from Lucide, DM Sans from Fontsource, maps via Leaflet and OpenStreetMap, QR codes via qrcode-generator. Legacy photos from Unsplash.
+
+## Gallery and issue walkthrough
+
+Upload an optional payment QR during shop setup or edit it later. Use a mock QR. Drag saved thumbnails or use the grip with the left and right arrow keys. The first photo is the cover. Save changes to apply removals and ordering.
+
+For a two-sided test, create a listing, switch to Customer in the same browser and open that shop’s chat. Choose Raise an issue and include a description and one to five fictional photos. Switch back to Business and open Enquiries → Issues. Review the images, reply and resolve with an optional note. This also works for completed bookings. Sample shops have no signed-in operator. Issue photos stay in browser storage and are not uploaded to a real merchant.

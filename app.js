@@ -811,7 +811,7 @@ function details(i) {
   if ($("#review")) showBasket();
   dlg.scrollTop = 0;
 }
-const status = (t) =>
+const status = (t) => activeIssue(t) ? "Open issue" :
   [
     "Enquiry",
     "Order confirmed",
@@ -1267,6 +1267,9 @@ function modal(t, body) {
   dlg.querySelector("h2").id = "sheetTitle";
   dlg.tabIndex = -1;
   styleUploads();
+  const photos=dlg.querySelector(".photos");
+  if(photos&&!photos.form.classList.contains("issueForm"))
+    photoEditor(photos.form,media.get(photos.form.querySelector(".gallery").dataset.saved)?.raw.images);
   dlg.showModal();
   dlg.focus({ preventScroll: true });
   dlg.scrollTop = 0;
@@ -1395,11 +1398,12 @@ function listings(withSkeleton = true) {
     active = threads.filter(pendingBooking),
     requests = active.filter((t) => t.state === 5);
   const dashboard = page === 0;
-  const tasks = [
+  const tasks = [...new Set([
+    ...threads.filter(activeIssue),
     ...requests,
     ...open.filter((t) => t.msg.at(-1)?.[0] === 0),
     ...active.filter((t) => t.state === 2 && t.done === 0),
-  ];
+  ])];
   const summary = `<section class=counter><div><small>SHOP OWNER &nbsp; / &nbsp; ${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</small><h1>Hello, ${esc(me.trim().split(/\s+/)[0])}.</h1><p>${tasks.length ? tasks.length + " " + (tasks.length === 1 ? "conversation needs" : "conversations need") + " your attention." : "You’re caught up. Your next request will appear here."}</p>
   ${tasks.length ? btn("Review next", "openThread(" + tasks[0].i + ")", "primary") : btn("Manage listings", "go(3)", "primary")}</div>
   <div class="counterArt"><img alt="" src="assets/counter.svg"></div></section>
@@ -1577,7 +1581,8 @@ async function previewQR(input) {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
     image.close();
-    const url = canvas.toDataURL("image/png");
+    let url = canvas.toDataURL("image/png");
+    if(url.length>300000)url=canvas.toDataURL("image/jpeg",0.94);
     if (url.length > 300000) throw Error("TOO_LARGE");
     preview.innerHTML = qrPreview(url);
   } catch (err) {
@@ -1635,7 +1640,7 @@ function edit(i = -1) {
   };
   modal(
     i < 0 ? "Add listing" : "Edit listing",
-    `<form onsubmit="publish(event,${i})"><label>Business name<input name=title required maxlength=48 pattern=".*\\S.*" value="${esc(s.name)}"></label><label>Category<select name=cat>${options(cats.slice(1), s.cat - 1)}</select></label><label>Products or services<textarea name=desc required maxlength=500>${esc(s.desc)}</textarea></label><label>Neighborhood<select name=area>${options(areas, s.area)}</select></label><label>Free delivery radius<select name=radius>${options(["2 km", "2.5 km", "3 km"], (s.radius - 2) * 2)}</select></label><label><span><input name=opened type=checkbox ${s.open ? "checked" : ""}> Accept orders during opening hours</span></label>${hoursPicker(s)}${mediaFields()}<label>Payment QR (optional)<input class=qrFile type=file accept="image/png,image/jpeg,image/webp" onchange="previewQR(this)"></label><div id=qrPreview>${s.qr ? qrPreview(s.qr) : ""}</div><small>Upload a cropped payment QR. Without one, orders show a non-payable demo code.</small><button class=primary>${i < 0 ? "Publish listing" : "Save changes"}</button></form>`,
+    `<form onsubmit="publish(event,${i})"><label>Business name<input name=title required maxlength=48 pattern=".*\\S.*" value="${esc(s.name)}"></label><label>Category<select name=cat>${options(cats.slice(1), s.cat - 1)}</select></label><label>Products or services<textarea name=desc required maxlength=500>${esc(s.desc)}</textarea></label><label>Neighborhood<select name=area>${options(areas, s.area)}</select></label><label>Free delivery radius<select name=radius>${options(["2 km", "2.5 km", "3 km"], (s.radius - 2) * 2)}</select></label><label><span><input name=opened type=checkbox ${s.open ? "checked" : ""}> Accept orders during opening hours</span></label>${hoursPicker(s)}${mediaFields(s)}<button class=primary>${i < 0 ? "Publish listing" : "Save changes"}</button></form>`,
   );
 }
 async function publish(e, i) {
@@ -1810,7 +1815,7 @@ async function ask(t, sender) {
   if (!account) return join();
   pending.get(t)?.controller.abort();
   pending.delete(t);
-  if (!online || [3, 4].includes(t.state)) return;
+  if (activeIssue(t)|| !online || [3, 4].includes(t.state)) return;
   const job = { sender, controller: new AbortController() };
   pending.set(t, job);
   refresh(t);
@@ -1844,7 +1849,7 @@ async function ask(t, sender) {
       }),
     ),
     booking: status(t),
-    history: t.msg.map(([u, text]) => ({
+    history: t.msg.filter(m=>m[3]!=="issue"&&m[4]!=="support").map(([u, text]) => ({
       from: ["customer", "owner", "app"][u],
       text,
     })),
@@ -1970,7 +1975,7 @@ function orderSuggestion(t) {
   const version = t.msg.length;
   const promise = api("draft", {
     day: dateKey(new Date()),
-    history: t.msg
+    history: t.msg.filter(m=>m[3]!=="issue"&&m[4]!=="support")
       .slice(-32)
       .map(([u, text]) => ({ from: ["customer", "owner", "app"][u], text })),
   })
@@ -2117,7 +2122,7 @@ function placeOrder(form) {
 }
 function trackingForm() {
   const t = db.threads[idx];
-  if ((!owner && !(simulated && branch(shopAt(t.id)) && myChat(t))) || t.state !== 5) return;
+  if (!owner || !myShops(shopAt(t.id)) || t.state !== 5) return;
   if (!t.order) {
     const legacy =
       t.msg.findLast(
@@ -2151,7 +2156,7 @@ function confirmOrder(form) {
   if (!account) return join();
   const t = db.threads[idx],
     data = values(form);
-  if ((!owner && !(simulated && branch(shopAt(t.id)) && myChat(t))) || t.state !== 5 || !data) return;
+  if (!owner || !myShops(shopAt(t.id)) || t.state !== 5 || !data) return;
   t.delivery = { ...data, qr: shopAt(t.id).qr || "" };
   dlg.close();
   transition(1);
@@ -2200,12 +2205,12 @@ function suggest(button) {
 }
 function inbox(keepTabs = false) {
   if (!account) return join();
-  let list = visible();
+  let list = visible().sort((a,b)=>Number(!!activeIssue(b))-Number(!!activeIssue(a)));
   if (owner)
     list = list.filter(
       (t) =>
         enquiryGroup === "All" ||
-        (enquiryGroup === "Open"
+        (enquiryGroup === "Issues" ? !!activeIssue(t) : enquiryGroup === "Open"
           ? !t.state
           : enquiryGroup === "Orders"
             ? pendingBooking(t)
@@ -2228,7 +2233,7 @@ function inbox(keepTabs = false) {
       ) +
       (filter < 0 ? "" : btn("All shops", "go(1)", "soft")) +
       tabRow(
-        ["All", "Open", "Orders", "Closed"],
+        ["All", "Open", "Orders", "Issues", "Closed"],
         enquiryGroup,
         "changeEnquiries",
       );
@@ -2256,7 +2261,7 @@ function inbox(keepTabs = false) {
       t.done === owner
         ? "<small>Waiting for " + (owner ? "customer" : "business") + "</small>"
         : btn("Mark complete", "transition(2)", "primary");
-  main.insertAdjacentHTML("beforeend", `<div class="box inbox"><aside class=threads>${list.map((a) => btn('<img alt="" src="' + photo(shopAt(a.id)) + '"><span>' + title(a) + "</span><small>" + status(a) + "</small><span class=muted>" + esc(a.msg.at(-1)?.[1] || "New chat") + "</span>", "openThread(" + a.i + ")", a.i === idx ? "active" : "")).join("")}</aside><section class="chat${lastThreadIdx !== idx ? " chat-pane-enter" : ""}"><div class="between body"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><small>${status(t)}</small></div><div class=row>${act}</div></div><div class=log role=log aria-label="Conversation">${t.msg.map(([u, m, ai, card]) => (card ? orderCard(t, card) : u === 2 ? "<p class=event>" + esc(m) + "</p>" : '<div class="bubble ' + (u === owner ? "mine" : "") + '">' + (ai ? '<strong class="aiMark">AI</strong>' : "") + esc(m) + "</div>")).join("") || chatWelcome(t)}${orderProgress(t)}</div>${feedback(t)}${[3, 4].includes(t.state) ? "<p class=body>This conversation is closed.</p>" : `<form class=compose onsubmit="event.preventDefault();sendText()"><button type=button aria-label="Share details" onclick="shareMenu()">${icon("plus")}</button><textarea id=msg aria-label="Message" placeholder="Write a message…" maxlength="2000" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText()}"></textarea><button class=primary aria-label=Send>${icon("send")}</button></form>`}</section></div>`);
+  main.insertAdjacentHTML("beforeend", `<div class="box inbox"><aside class=threads>${list.map((a) => btn('<img alt="" src="' + photo(shopAt(a.id)) + '"><span>' + title(a) + "</span><small>" + status(a) + "</small><span class=muted>" + esc(a.msg.at(-1)?.[1] || "New chat") + "</span>", "openThread(" + a.i + ")", a.i === idx ? "active" : "")).join("")}</aside><section class="chat${lastThreadIdx !== idx ? " chat-pane-enter" : ""}"><div class="between body"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><small>${status(t)}</small></div><div class=row>${act}</div></div><div class=log role=log aria-label="Conversation">${t.msg.map(([u, m, ai, card, n]) => (card==="issue" ? issueCard(t,n) : card ? orderCard(t, card) : u === 2 ? "<p class=event>" + esc(m) + "</p>" : '<div class="bubble ' + (u === owner ? "mine" : "") + '">' + (ai ? '<strong class="aiMark">AI</strong>' : "") + esc(m) + "</div>")).join("") || chatWelcome(t)}${orderProgress(t)}</div>${issueBar(t)}${activeIssue(t)?"":feedback(t)}${[3, 4].includes(t.state) && !activeIssue(t) ? "<p class=body>This conversation is closed.</p>" : `<form class=compose onsubmit="event.preventDefault();sendText()"><button type=button aria-label="Share details" onclick="shareMenu()">${icon("plus")}</button><textarea id=msg aria-label="Message" placeholder="Write a message…" maxlength="2000" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText()}"></textarea><button class=primary aria-label=Send>${icon("send")}</button></form>`}</section></div>`);
   lastThreadIdx = idx;
   syncQueueIndicator();
   if (
@@ -2278,7 +2283,7 @@ function sendText() {
   if (!account) return join();
   let v = $("#msg").value.trim();
   if (v) {
-    db.threads[idx].msg.push([owner, v]);
+    db.threads[idx].msg.push([owner, v,false,null,activeIssue(db.threads[idx])?"support":null]);
     save();
     inbox();
     ask(db.threads[idx], owner);
@@ -2307,7 +2312,7 @@ function submitDetails(k) {
   if (!v) return;
   db.threads[idx].msg.push([
     owner,
-    ["Requirement list", "Address"][k] + "\n" + v,
+    ["Requirement list", "Address"][k] + "\n" + v,false,null,activeIssue(db.threads[idx])?"support":null,
   ]);
   dlg.close();
   save();

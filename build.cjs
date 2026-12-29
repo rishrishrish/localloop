@@ -6,6 +6,7 @@ for (const file of [
   "app.js",
   "join.js",
   "journeys.js",
+  "support.js",
   "icons.js",
   "leaflet.css",
   "leaflet.js",
