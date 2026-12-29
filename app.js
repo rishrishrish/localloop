@@ -1811,11 +1811,17 @@ function refresh(t) {
     if (focused) $("#msg").focus();
   }
 }
+const issueAttempts = new WeakSet();
 async function ask(t, sender) {
   if (!account) return join();
   pending.get(t)?.controller.abort();
   pending.delete(t);
-  if (activeIssue(t)|| !online || [3, 4].includes(t.state)) return;
+  const issue = activeIssue(t);
+  if (!online || (!issue && [3, 4].includes(t.state))) return;
+  const history = issue
+    ? t.msg.slice(t.msg.findLastIndex(m => m[3] === "issue"))
+        .map(m => m[3] === "issue" ? [0, issue.description] : m)
+    : t.msg.filter(m => m[3] !== "issue" && m[4] !== "support");
   const job = { sender, controller: new AbortController() };
   pending.set(t, job);
   refresh(t);
@@ -1849,7 +1855,12 @@ async function ask(t, sender) {
       }),
     ),
     booking: status(t),
-    history: t.msg.filter(m=>m[3]!=="issue"&&m[4]!=="support").map(([u, text]) => ({
+    issue: issue && {
+      description: issue.description,
+      photoCount: media.get(issue.mediaId)?.images.length || 0,
+      items: t.order?.items,
+    },
+    history: history.slice(-32).map(([u, text]) => ({
       from: ["customer", "owner", "app"][u],
       text,
     })),
@@ -1868,7 +1879,7 @@ async function ask(t, sender) {
     } catch {
       data = {};
     }
-    if (pending.get(t) !== job) return;
+    if (pending.get(t) !== job || activeIssue(t) !== issue) return;
     if (!r.ok || !data.text)
       job.error =
         data.error ||
@@ -1876,7 +1887,7 @@ async function ask(t, sender) {
           ? "AI replies aren’t available on this preview link. Your message is saved here."
           : "Couldn’t get a reply right now. Your message is saved — try again.");
     else {
-      t.msg.push([1 - sender, data.text, true]);
+      t.msg.push([1 - sender, data.text, true, null, issue ? "support" : null]);
 
       save();
       pending.delete(t);
@@ -2261,19 +2272,34 @@ function inbox(keepTabs = false) {
       t.done === owner
         ? "<small>Waiting for " + (owner ? "customer" : "business") + "</small>"
         : btn("Mark complete", "transition(2)", "primary");
-  main.insertAdjacentHTML("beforeend", `<div class="box inbox"><aside class=threads>${list.map((a) => btn('<img alt="" src="' + photo(shopAt(a.id)) + '"><span>' + title(a) + "</span><small>" + status(a) + "</small><span class=muted>" + esc(a.msg.at(-1)?.[1] || "New chat") + "</span>", "openThread(" + a.i + ")", a.i === idx ? "active" : "")).join("")}</aside><section class="chat${lastThreadIdx !== idx ? " chat-pane-enter" : ""}"><div class="between body"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><small>${status(t)}</small></div><div class=row>${act}</div></div><div class=log role=log aria-label="Conversation">${t.msg.map(([u, m, ai, card, n]) => (card==="issue" ? issueCard(t,n) : card ? orderCard(t, card) : u === 2 ? "<p class=event>" + esc(m) + "</p>" : '<div class="bubble ' + (u === owner ? "mine" : "") + '">' + (ai ? '<strong class="aiMark">AI</strong>' : "") + esc(m) + "</div>")).join("") || chatWelcome(t)}${orderProgress(t)}</div>${issueBar(t)}${activeIssue(t)?"":feedback(t)}${[3, 4].includes(t.state) && !activeIssue(t) ? "<p class=body>This conversation is closed.</p>" : `<form class=compose onsubmit="event.preventDefault();sendText()"><button type=button aria-label="Share details" onclick="shareMenu()">${icon("plus")}</button><textarea id=msg aria-label="Message" placeholder="Write a message…" maxlength="2000" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText()}"></textarea><button class=primary aria-label=Send>${icon("send")}</button></form>`}</section></div>`);
+  const issue = activeIssue(t);
+  if (issue && !t.state) act = "";
+  const switcher = list.length > 1
+    ? `<select class="threadPicker" aria-label="Switch conversation" onchange="openThread(Number(this.value))">${list.map(a => `<option value="${a.i}" ${a.i === idx ? "selected" : ""}>${title(a)} · ${esc(a.order?.ref || status(a))}</option>`).join("")}</select>`
+    : "";
+  main.insertAdjacentHTML("beforeend", `<div class="box inbox"><aside class=threads>${list.map((a) => btn('<img alt="" src="' + photo(shopAt(a.id)) + '"><span>' + title(a) + "</span><small>" + status(a) + "</small><span class=muted>" + esc(a.msg.at(-1)?.[1] || "New chat") + "</span>", "openThread(" + a.i + ")", a.i === idx ? "active" : "")).join("")}</aside><section class="chat${lastThreadIdx !== idx ? " chat-pane-enter" : ""}">${switcher}<div class="between body"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><small>${status(t)}</small></div><div class=row>${act}</div></div><div class=log role=log aria-label="Conversation">${t.msg.map(([u, m, ai, card, n]) => (card==="issue" ? issueCard(t,n) : card ? orderCard(t, card) : u === 2 ? "<p class=event>" + esc(m) + "</p>" : '<div class="bubble ' + (u === owner ? "mine" : "") + '">' + (ai ? '<strong class="aiMark">AI</strong>' : "") + esc(m) + "</div>")).join("") || chatWelcome(t)}${orderProgress(t)}</div>${issueBar(t)}${issue && !pending.has(t) ? "" : feedback(t)}${[3, 4].includes(t.state) && !activeIssue(t) ? "<p class=body>This conversation is closed.</p>" : `<form class=compose onsubmit="event.preventDefault();sendText()"><button type=button aria-label="Share details" onclick="shareMenu()">${icon("plus")}</button><textarea id=msg aria-label="Message" placeholder="Write a message…" maxlength="2000" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText()}"></textarea><button class=primary aria-label=Send>${icon("send")}</button></form>`}</section></div>`);
   lastThreadIdx = idx;
   syncQueueIndicator();
   if (
     !owner &&
     !t.state &&
-    !pending.has(db.threads[idx]) &&
+    !issue && !pending.has(db.threads[idx]) &&
     t.msg.some(([u, m]) => u === 1 && /₹|rs\.?\s*\d|inr|rupees/i.test(m))
   )
     orderSuggestion(db.threads[idx]);
   saveViewState();
   $(".log").scrollTop = $(".log").scrollHeight;
   $(".log").addEventListener("scroll", scheduleSaveViewState, { passive: true });
+  // Resume pre-upgrade reports that never requested a shop response.
+  const last = t.msg.at(-1);
+  if (online && issue && !owner && last?.[0] === 0 && !pending.has(t)
+      && !issueAttempts.has(last)) {
+    issueAttempts.add(last);
+    queueMicrotask(() => {
+      if (activeIssue(t) === issue && last === t.msg.at(-1) && !pending.has(t)
+          && account && !owner && myChat(t)) ask(t, 0);
+    });
+  }
   const activeThread = $(".threads .active");
   if (activeThread)
     $(".threads").scrollLeft =

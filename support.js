@@ -105,7 +105,7 @@ const activeIssue = (t) => t?.issues?.find((issue) => !issue.resolved);
 function issueBar(t) {
   const issue = activeIssue(t);
   if (issue)
-    return `<div class=issueBar>${btn("View issue", "viewIssue()", "plain")}${owner ? btn("Resolve issue", "resolveIssue()", "soft") : "<small>Awaiting resolution</small>"}</div>`;
+    return `<div class=issueBar>${btn("View issue", "viewIssue()", "plain")}${owner ? btn("Resolve issue", "resolveIssue()", "soft") : "<small>Awaiting resolution · AI demo</small>"}</div>`;
   return owner
     ? ""
     : `<div class=issueBar>${btn("Raise an issue", "raiseIssue()", "plain", "message-circle")}</div>`;
@@ -117,7 +117,7 @@ function issueCard(t, n) {
  <strong>Issue #${n + 1} · ${issue.resolved ? "Resolved" : "Open"}</strong>
  <p>${esc(issue.description)}</p>
  <div>${pictures.map((url, i) => `<button aria-label="View evidence ${i + 1}" onclick="openGallery('${issue.mediaId}',${i})"><img src="${url}" alt=""></button>`).join("") || "Photos unavailable on this device."}</div>
- ${issue.resolved ? `<p>${esc(issue.note || "Resolved by the shop.")}</p>` : owner ? btn("Reply", "focusReply()", "soft") : "<small>Follow up in this chat.</small>"}</article>`;
+ ${issue.resolved ? `<p>${esc(issue.note || "Resolved by the shop.")}</p>` : owner ? btn("Reply", "focusReply()", "soft") : ""}</article>`;
 }
 function viewIssue() {
   const log = $(".log"),
@@ -133,7 +133,7 @@ function raiseIssue() {
     "Raise an issue",
     `<form class=issueForm>
  <label>What happened?<textarea required maxlength=1200 name=description placeholder="Tell the shop what went wrong and what would help."></textarea></label>
- ${photoFields(true)}<p id=problem role=alert></p><button class=primary>Send to shop</button></form>`,
+ ${photoFields(true)}<small>AI replies use your description and follow-up messages. Photos stay on this device.</small><p id=problem role=alert></p><button class=primary>Send to shop</button></form>`,
   );
   const f = dlg.querySelector("form");
   photoEditor(f);
@@ -176,7 +176,7 @@ function raiseIssue() {
       }
       dlg.close();
       inbox();
-      viewIssue();
+      ask(t, 0);
     } catch (err) {
       failure(err);
     } finally {
@@ -198,6 +198,8 @@ function resolveIssue() {
   dlg.querySelector("form").onsubmit = (e) => {
     e.preventDefault();
     if (activeIssue(t) !== issue || !owner || !myShops(shopAt(t.id))) return;
+    pending.get(t)?.controller.abort();
+    pending.delete(t);
     issue.note = e.target.elements.note.value.trim();
     issue.resolved = Date.now();
     t.msg.push([

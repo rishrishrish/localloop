@@ -75,6 +75,7 @@ const { chromium } = require("playwright"),
       go(1);
     });
     await p
+      .locator(".log")
       .getByText("Can we bring it at noon?", { exact: true })
       .first()
       .waitFor();

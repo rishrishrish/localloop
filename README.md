@@ -30,3 +30,5 @@ Icons from Lucide, DM Sans from Fontsource, maps via Leaflet and OpenStreetMap, 
 Upload an optional payment QR during shop setup or edit it later. Use a mock QR. Drag saved thumbnails or use the grip with the left and right arrow keys. The first photo is the cover. Save changes to apply removals and ordering.
 
 For a two-sided test, create a listing, switch to Customer in the same browser and open that shop’s chat. Choose Raise an issue and include a description and one to five fictional photos. Switch back to Business and open Enquiries → Issues. Review the images, reply and resolve with an optional note. This also works for completed bookings. Sample shops have no signed-in operator. Issue photos stay in browser storage and are not uploaded to a real merchant.
+
+Open issues use Groq to simulate the other participant. The model receives the issue description, photo count, item summary and conversation since the report. Image files stay local. The owner controls resolution. Run node issue-reply-test.cjs against the local demo server to check the flow with stubbed replies. LIVE_REPLY=1 with the server-side key configured exercises Groq using fictional text.
