@@ -64,6 +64,7 @@ function quickArea(i) {
   } else delete db.home;
   db.area = i;
   save();
+  if(window.loopShared)ll.reloadArea();
   reset();
 }
 function locationLabel() {
@@ -99,6 +100,7 @@ const failure = (e) => {
   else studioNotice("Let’s try that again", message);
 };
 async function api(action, body = {}) {
+  if (window.loopShared) return ll.call(action,body);
   const r = await fetch("/api/" + action, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -140,7 +142,7 @@ async function start() {
     try {
       ({ account, live } = await api("session"));
     } catch {}
-  await loadMedia().catch(() => {});
+  if(window.loopShared){try { await ll.hydrate(); ll.watch() } catch(e) { ll.error(e); return }}else await loadMedia().catch(() => {});
   const savedState = readViewState();
   if (account) {
     if (profiles()[role]) return enter(role, savedState);
@@ -209,12 +211,13 @@ async function sendCode(form) {
   const b = form?.querySelector("button") || $("#resend");
   b.disabled = true;
   try {
-    const { demo } = await api("send", { phone });
+    const { demo, devCode } = await api("send", { phone });
     modal(
       "Verify your number",
-      `<p>Enter the six-digit code for +91 ${phone}.</p>${demo ? "<div class=sample>Demo code <strong>" + demo + "</strong></div>" : ""}
+      `<p>Enter the six-digit code for +91 ${phone}.</p>${devCode?ll.labels("Development mode","विकास मोड"):""}${demo ? "<div class=sample>Demo code <strong>" + demo + "</strong></div>" : ""}
  <form onsubmit="event.preventDefault();checkCode(this)"><label>Verification code<input class=otp autofocus name=code required inputmode=numeric autocomplete=one-time-code maxlength=6 pattern="[0-9]{6}" placeholder="000000"></label><p id=problem role=alert></p><button class=primary>Verify & continue</button></form><div class=between>${btn("Change number", "join(" + role + ",resumeAction,authIntent)", "plain")}<button id=resend class=plain disabled onclick="sendCode()">Resend in 30s</button></div>`,
     );
+    if(devCode) dlg.querySelector(".otp").value=devCode;
     clearInterval(resendTimer);
     let n = 30;
     resendTimer = setInterval(() => {
@@ -241,6 +244,7 @@ async function checkCode(form) {
       code: form.elements.code.value,
     });
     account = result.account;
+    if(window.loopShared){await ll.hydrate();ll.watch()}
     if (profiles()[role]) return enter(role);
     draft = {};
     delete draft.address;
@@ -578,6 +582,7 @@ async function filesFor(f, existing) {
   return id;
 }
 function finish() {
+  if(window.loopShared)return ll.safe(()=>ll.finish());
   db.members ??= {};
   db.members[uid()] ??= {};
   db.members[uid()][role] = {
@@ -911,6 +916,7 @@ function chooseHome() {
     } else db.home = a;
     db.area = a.area;
     save();
+    if(window.loopShared)ll.reloadArea();
     reset();
   });
 }

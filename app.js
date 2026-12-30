@@ -31,7 +31,7 @@ const cats = [
   "Beauty",
   "Other",
 ];
-let db = JSON.parse(localStorage.getItem("loopV1")) || {
+let db = window.loopShared ? {area:0,saved:[],shops:[],threads:[],marketVersion:1} : JSON.parse(localStorage.getItem("loopV1")) || {
   area: 0,
   saved: [],
   shops: [
@@ -515,7 +515,7 @@ function storefront(s) {
   facades.set(key, uri);
   return uri;
 }
-const save = () => localStorage.setItem("loopV1", JSON.stringify(db)),
+const save = () => window.loopShared ? ll.save() : localStorage.setItem("loopV1", JSON.stringify(db)),
   shopAt = (i) => db.shops[i],
   photo = (s) => media.get(s.mediaId)?.images[0] || storefront(s);
 let me = "Aanya Rao";
@@ -733,7 +733,7 @@ const formatsDemo = [
   },
 ];
 let addedDemo = false;
-for (const demo of formatsDemo) {
+for (const demo of window.loopShared ? [] : formatsDemo) {
   const sample = directory.push(demo) - 1;
   if (
     !db.shops.some((shop) => shop.sample === sample && shop.name === demo.name)
@@ -973,7 +973,7 @@ function render() {
     </div>
   </div>
 </div>
-<button id=cartLink class=soft onclick="cartList()" hidden></button><div class=tools><h2 id=heading></h2><div class=row>${btn("Filters" + (only || range < 3 || saved ? " •" : ""), "filterBox()", "", "sliders-horizontal")}<select aria-label="Sort results" onchange="sort=+this.value;results()">${options(["Nearest first", "Top rated", "Name A–Z"], sort)}</select></div></div><div class=grid aria-live=polite></div><span id="gridStatus" class="sr-only" aria-live="polite"></span>`;
+<button id=cartLink class=soft onclick="cartList()" hidden></button><div class=tools><h2 id=heading></h2><div class=row>${btn("Filters" + (only || range < 3 || saved ? " •" : ""), "filterBox()", "", "sliders-horizontal")}<select aria-label="Sort results" onchange="sort=+this.value;results()">${window.loopShared ? '<option value="0">Nearest first</option><option value="2">Name A–Z</option>' : options(["Nearest first", "Top rated", "Name A–Z"], sort)}</select></div></div><div class=grid aria-live=polite></div><span id="gridStatus" class="sr-only" aria-live="polite"></span>`;
   $(".cats")?.addEventListener(
     "scroll",
     () => {
@@ -1089,7 +1089,7 @@ function paintResults(list) {
       batch
         .map(
           (s, idxCard) =>
-            `<section class="card enter" data-shop="${s.i}" style="--i:${idxCard};--paper:${["#ffefc2", "#dff2e1", "#ffe4d9", "#e4ebff", "#fce1ec"][s.cat % 5]}" onclick="details(${s.i})"><img class=photo loading=lazy decoding=async src="${photo(s)}" alt=""><button aria-label="Save listing" aria-pressed="${savedList().includes(s.i)}" class="heart ${savedList().includes(s.i) ? "liked" : ""}" onclick="event.stopPropagation();favorite(${s.i},this)">${icon("heart")}</button><div class=body><span class="free row">${emblem(s.cat)} ${cats[s.cat]}</span><div class=between><h3>${btn(esc(s.name), "event.stopPropagation();details(" + s.i + ")", "title")}</h3><span class=rating>${s.rating ? "<b>★</b> " + s.rating : "New"}</span></div><p>${s.d.toFixed(1)} km away &nbsp;·&nbsp; Free delivery</p>${
+            `<section class="card enter" data-shop="${s.i}" style="--i:${idxCard};--paper:${["#ffefc2", "#dff2e1", "#ffe4d9", "#e4ebff", "#fce1ec"][s.cat % 5]}" onclick="details(${s.i})"><img class=photo loading=lazy decoding=async src="${photo(s)}" alt=""><button aria-label="Save listing" aria-pressed="${savedList().includes(s.i)}" class="heart ${savedList().includes(s.i) ? "liked" : ""}" onclick="event.stopPropagation();favorite(${s.i},this)">${icon("heart")}</button><div class=body><span class="free row">${emblem(s.cat)} ${cats[s.cat]}</span><div class=between><h3>${btn(esc(s.name), "event.stopPropagation();details(" + s.i + ")", "title")}</h3><span class=rating ${window.loopShared?"hidden":""}>${s.rating ? "<b>★</b> " + s.rating : "New"}</span></div><p>${s.d.toFixed(1)} km away &nbsp;·&nbsp; Free delivery</p>${
               menuFor(s).length
                 ? `<div class=preview>${esc(
                     menuFor(s)
@@ -1372,6 +1372,7 @@ const shopContext = (title, copy, motif) =>
 function paymentPanel(t) {
   const { shop, ref } = t.order,
     { total, qr = shopAt(t.id).qr } = t.delivery;
+  if (window.loopShared && !qr) return "";
   let src = qr;
   if (!src) {
     const code = qrcode(0, "M");
@@ -1497,6 +1498,7 @@ function bookings(withSkeleton = false) {
 const online = /^https?:$/.test(location.protocol);
 const pending = new Map();
 function feedback(t) {
+  if (window.loopShared) return "";
   if (!online)
     return '<p class=event><a href="http://127.0.0.1:4178">Open LocalLoop with AI replies</a></p>';
   const job = pending.get(t);
@@ -1525,6 +1527,7 @@ function refresh(t) {
 }
 const issueAttempts = new WeakSet();
 async function ask(t, sender) {
+  if (window.loopShared) return;
   if (!account) return join();
   pending.get(t)?.controller.abort();
   pending.delete(t);
@@ -1793,11 +1796,11 @@ function orderForm(fromBasket = false) {
  ${schedulePicker()}
  <label>Agreed total in ₹ (optional)<input name=amount type=number min=0 step=0.01 placeholder="Leave blank for a quote"></label>
  <label>Instructions (optional)<input name=notes maxlength=300 placeholder="Leave at reception"></label>
- <small>Use fictional details. AI chat shares this conversation with Groq.</small>
+ <small>${window.loopShared?ll.labels("Order details are shared with the shop and support.","ऑर्डर की जानकारी दुकान और सहायता टीम देख सकती है।"):"Use fictional details. AI chat shares this conversation with Groq."}</small>
  <button class=primary>${icon("send")}Send order</button></form>`,
   );
   updateTimes();
-  if (!fromBasket) populateDraft(t, dlg.querySelector(".orderForm"));
+  if (!window.loopShared && !fromBasket) populateDraft(t, dlg.querySelector(".orderForm"));
   dlg.scrollTop = 0;
 }
 function values(form) {
@@ -1815,6 +1818,7 @@ function values(form) {
   return data;
 }
 function placeOrder(form) {
+  if (window.loopShared) return ll.safe(()=>ll.submit(form));
   if (account && !owner && paused(db.threads[idx])) return;
   if (!account) return join();
   const t = db.threads[idx],
@@ -1933,6 +1937,11 @@ function inbox(keepTabs = false) {
     "beforeend",
     `<div class="box inbox"><aside class=threads>${list.map((a) => btn('<img alt="" src="' + photo(shopAt(a.id)) + '"><span>' + title(a) + "</span><small>" + status(a) + "</small><span class=muted>" + esc(a.msg.at(-1)?.[1] || "New chat") + "</span>", "openThread(" + a.i + ")", a.i === idx ? "active" : "")).join("")}</aside><section class="chat${lastThreadIdx !== idx ? " chat-pane-enter" : ""}">${switcher}<div class="between body"><div class="identity"><img alt="" src="${photo(shopAt(t.id))}"><h3>${title(t)}</h3><small>${status(t)}</small></div><div class=row>${act}</div></div><div class=log role=log aria-label="Conversation">${t.msg.map(([u, m, ai, card, n]) => (card === "issue" ? issueCard(t, n) : card ? orderCard(t, card) : u === 2 ? "<p class=event>" + esc(m) + "</p>" : '<div class="bubble ' + (u === owner ? "mine" : "") + '">' + (ai ? '<strong class="aiMark">AI</strong>' : "") + esc(m) + "</div>")).join("") || chatWelcome(t)}${orderProgress(t)}</div>${issueBar(t)}${issue && !pending.has(t) ? "" : feedback(t)}${[3, 4].includes(t.state) && !activeIssue(t) ? "<p class=body>This conversation is closed.</p>" : `<form class=compose onsubmit="event.preventDefault();sendText()"><button type=button aria-label="Share details" onclick="shareMenu()">${icon("plus")}</button><textarea id=msg aria-label="Message" placeholder="Write a message…" maxlength="2000" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendText()}"></textarea><button class=primary aria-label=Send>${icon("send")}</button></form>`}</section></div>`,
   );
+  if (window.loopShared) {
+    const composer = main.querySelector(".compose");
+    ll.mountChat(t,composer);
+    main.querySelectorAll(".aiMark,.feedback,.welcome button").forEach(el => el.remove());
+  }
   lastThreadIdx = idx;
   syncQueueIndicator();
   if (
@@ -2026,6 +2035,7 @@ function submitDetails(k) {
   ask(db.threads[idx], owner);
 }
 function transition(n, simulated = false) {
+  if (window.loopShared) return ll.safe(() => ll.change(n===2?"complete":owner?"decline":"cancel"));
   if (!account) return join();
   let t = db.threads[idx];
   if (

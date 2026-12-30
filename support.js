@@ -105,7 +105,7 @@ const activeIssue = (t) => t?.issues?.find((issue) => !issue.resolved);
 function issueBar(t) {
   const issue = activeIssue(t);
   if (issue)
-    return `<div class=issueBar>${btn("View issue", "viewIssue()", "plain")}${"<small>Awaiting resolution · AI demo</small>"}</div>`;
+    return `<div class=issueBar>${btn("View issue", "viewIssue()", "plain")}${"<small>Awaiting resolution</small>"}</div>`;
   return `<div class=issueBar>${btn("Raise an issue", "raiseIssue()", "plain", "message-circle")}</div>`;
 }
 function issueCard(t, n) {
@@ -131,7 +131,7 @@ function raiseIssue() {
     "Raise an issue",
     `<form class=issueForm>
  <label>What happened?<textarea required maxlength=1200 name=description placeholder="Tell the shop what went wrong and what would help."></textarea></label>
- ${photoFields(true)}<small>AI replies use your description and follow-up messages. Photos stay on this device.</small><p id=problem role=alert></p><button class=primary>Send to shop</button></form>`,
+ ${photoFields(true)}<small>${window.loopShared?ll.labels("Photos are shared with the shop and support.","फ़ोटो दुकान और सहायता टीम देख सकती है।"):"AI replies use your description and follow-up messages. Photos stay on this device."}</small><p id=problem role=alert></p><button class=primary>Send to shop</button></form>`,
   );
   const f = dlg.querySelector("form");
   photoEditor(f);
@@ -143,6 +143,7 @@ function raiseIssue() {
       return failure(
         new Error("Add at least one photo so the shop can review the issue."),
       );
+    if(window.loopShared)return ll.safe(()=>ll.issue(f,t));
     f.dataset.busy = "1";
     f.querySelector(".primary").disabled = true;
     try {
