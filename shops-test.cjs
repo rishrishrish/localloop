@@ -28,6 +28,25 @@ const { chromium } = require("playwright"),
     await p.evaluate(() =>
       details(db.shops.findIndex((s) => s.name === "Well Street")),
     );
+    const images = await p.evaluate(() =>
+      db.shops
+        .filter(branch)
+        .flatMap((shop) =>
+          menuFor(shop).map((item) => itemPhoto(shop, item.label)),
+        ),
+    );
+    for (const url of new Set(images)) {
+      assert.match(url, /^assets\/item-[a-z0-9-]+\.jpg$/);
+      assert(
+        require("node:fs").statSync(require("node:path").join(__dirname, url))
+          .size > 0,
+        url,
+      );
+    }
+    await p
+      .locator(".product img")
+      .first()
+      .evaluate((img) => img.decode());
     await p.fill(".menuFind input", "gauze");
     assert.equal(await p.locator(".product:visible").count(), 1);
     await p.click(".product:visible button:last-child");
@@ -36,6 +55,13 @@ const { chromium } = require("playwright"),
     await p.screenshot({ path: "/tmp/shopPhone.png" });
     for (const width of [320, 390, 768, 1320]) {
       await p.setViewportSize({ width, height: 844 });
+      const columns = await p
+        .locator(".menuItems")
+        .evaluate(
+          (grid) =>
+            getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+        );
+      assert.equal(columns, width < 500 ? 2 : 4);
       assert(
         await p.evaluate(() => document.body.scrollWidth <= innerWidth),
         "overflow " + width,

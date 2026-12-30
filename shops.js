@@ -50,6 +50,15 @@ window.addEventListener("popstate", () => {
     else go(0);
   }
 });
+function itemPhoto(shop, label) {
+  if (!branch(shop)) return photo(shop);
+  const name = label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-$/, "");
+  return "assets/item-" + name + ".jpg";
+}
+
 function showShop(i) {
   dlg.close();
   stopPaging();
@@ -86,11 +95,11 @@ function showShop(i) {
     ${
       items
         .map(
-          (
-            { label, price },
-            j,
-          ) => `<div class="product between"><div class=itemText><strong>${esc(label)}</strong><span>₹${esc(price)}</span></div>
-    ${active ? "" : `<div class="quantity row" data-price="${esc(price)}"><button aria-label="Remove ${esc(label)}" onclick="quantity(${j},-1)">−</button><output>0</output><button aria-label="Add ${esc(label)}" onclick="quantity(${j},1)"><span>Add</span>+</button></div>`}</div>`,
+          ({ label, price }, j) => `<div class=product>
+    <img class=itemPhoto src="${esc(itemPhoto(s, label))}" alt="" loading="lazy" decoding="async" width="240" height="190">
+    <strong>${esc(label)}</strong>
+    <div class=buyLine><span class=itemPrice>₹${Number(price).toLocaleString("en-IN")}</span>
+    ${active ? "" : `<div class="quantity row" data-price="${esc(price)}"><button aria-label="Remove ${esc(label)}" onclick="quantity(${j},-1)">−</button><output>0</output><button aria-label="Add ${esc(label)}" onclick="quantity(${j},1)"><span>Add</span>+</button></div>`}</div></div>`,
         )
         .join("") ||
       "<p>Ask the shop about availability and prices in chat.</p>"
@@ -125,5 +134,5 @@ function paintBag(total) {
   $("#bagLines").innerHTML = lines
     ? lines +
       `<div class=subtotal><strong>Subtotal</strong><b>₹${total.toLocaleString("en-IN")}</b></div>`
-    : "<p>Tap Add beside an item to see your total here.</p>";
+    : "<p>Tap Add on an item to see your total here.</p>";
 }
