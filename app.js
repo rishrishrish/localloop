@@ -702,6 +702,66 @@ if (!db.marketVersion) {
   db.marketVersion = 1;
   save();
 }
+// Append examples without changing the identifiers stored in existing chats.
+const formatsDemo = [
+  {
+    name: "Asha Tailors",
+    cat: 6,
+    format: "text",
+    desc: "Alterations and repairs",
+    items: [
+      { label: "Trouser hem", price: 120 },
+      { label: "Zip replacement", price: 160 },
+      { label: "Blouse stitching", price: null },
+    ],
+  },
+  {
+    name: "Chai Corner",
+    cat: 5,
+    format: "menu",
+    desc: "Tea and snacks",
+    items: [],
+    mediaId: "chai-menu",
+  },
+  {
+    name: "Maya Flowers",
+    cat: 4,
+    format: "profile",
+    desc: "Fresh flowers and gifts",
+    items: [],
+    mediaId: "maya-shop",
+  },
+];
+let addedDemo = false;
+for (const demo of formatsDemo) {
+  const sample = directory.push(demo) - 1;
+  if (
+    !db.shops.some((shop) => shop.sample === sample && shop.name === demo.name)
+  )
+    addedDemo = !!db.shops.push({
+      ...demo,
+      sample,
+      x: 1.6,
+      y: 0.4,
+      area: 0,
+      radius: 3,
+      open: true,
+    });
+}
+media.set("chai-menu", {
+  images: [],
+  file: isHindi ? "assets/chai-hindi.svg" : "assets/chai-menu.svg",
+  fileType: "image/svg+xml",
+  fileName: "chai-menu.svg",
+});
+media.set("maya-shop", {
+  images: [
+    "assets/item-mixed-bouquet.jpg",
+    "assets/item-rose-bouquet.jpg",
+    "assets/item-lilies.jpg",
+  ],
+});
+if (addedDemo) save();
 const branch = (s) =>
   !s.member &&
   !s.address &&
@@ -724,7 +784,8 @@ function showBasket() {
   const rows = document.querySelectorAll(".quantity");
   let total = 0,
     count = 0;
-  rows.forEach((row, j) => {
+  rows.forEach((row, index) => {
+    const j = Number(row.dataset.item ?? index);
     row.querySelector("output").textContent = basket[j];
     row.classList.toggle("zero", !basket[j]);
     row.firstElementChild.disabled = !basket[j];
@@ -835,9 +896,9 @@ function navigation() {
       )
       .join("")}</div>`;
     const avatarBtn = btn(esc(me[0].toUpperCase()), "profile()", "avatar");
-    return `<nav class="siteNav ${owner ? "ownerNav " : ""}memberNav"><div class="navLead">${brand}${place}</div><div class="navBar">${dock}</div><div class="navUser">${avatarBtn}</div></nav>`;
+    return `<nav class="siteNav ${owner ? "ownerNav " : ""}memberNav"><div class="navLead">${brand}${place}</div><div class="navBar">${dock}</div><div class="navUser">${languageControl}${avatarBtn}</div></nav>`;
   }
-  return `<nav class="siteNav guestNav"><div class="navLead">${brand}${place}</div><div class="navGuest">${btn("Log in", "join(0,null,'login')", "login")}${btn("Sign up", "join(0)", "signup primary")}</div></nav>`;
+  return `<nav class="siteNav guestNav"><div class="navLead">${brand}${place}</div><div class="navGuest">${languageControl}${btn("Log in", "join(0,null,'login')", "login")}${btn("Sign up", "join(0)", "signup primary")}</div></nav>`;
 }
 function syncNavIndicator(instant = false) {
   const nav = $("header nav");
@@ -977,8 +1038,10 @@ function computeResultsList() {
               " " +
               cats[s.cat] +
               " " +
+              tr(cats[s.cat]) +
+              " " +
               menuFor(s)
-                .map((v) => v.label)
+                .map((v) => v.label + " " + productLabel(v.label))
                 .join(" ")
             )
               .toLowerCase()
@@ -1030,7 +1093,7 @@ function paintResults(list) {
               menuFor(s).length
                 ? `<div class=preview>${esc(
                     menuFor(s)
-                      .map((v) => v.label.split(" (")[0])
+                      .map((v) => productLabel(v.label.split(" (")[0]))
                       .join(" · "),
                   )}</div>`
                 : ""
@@ -1371,7 +1434,7 @@ const visible = () =>
 const title = (t) =>
   esc(shopAt(t.id).name) + (owner ? " · " + esc(t.user) : "");
 function customerGreeting() {
-  const day = new Date().toLocaleDateString("en-IN", {
+  const day = new Date().toLocaleDateString(isHindi ? "hi-IN" : "en-IN", {
     weekday: "long",
     day: "numeric",
     month: "short",
@@ -1479,6 +1542,7 @@ async function ask(t, sender) {
   const s = shopAt(t.id);
   const payload = {
     respondAs: 1 - sender,
+    language: document.documentElement.lang,
     active: 0,
     customer: t.user,
     location: areas[area] || "unknown",
@@ -1560,7 +1624,7 @@ function schedulePicker() {
   const days = Array.from({ length: 8 }, (_, i) => {
     const d = new Date(today);
     d.setDate(d.getDate() + i);
-    return `<option value="${dateKey(d)}">${i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString("en-IN", { weekday: "short" })}, ${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</option>`;
+    return `<option value="${dateKey(d)}">${i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString(isHindi ? "hi-IN" : "en-IN", { weekday: "short" })}, ${d.toLocaleDateString(isHindi ? "hi-IN" : "en-IN", { day: "numeric", month: "short" })}</option>`;
   });
   return `<fieldset class="delivery"><legend>Preferred time</legend>
     <label>Date<select id=deliveryDay onchange="updateTimes()">${days.join("")}</select></label>

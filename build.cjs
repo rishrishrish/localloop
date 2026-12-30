@@ -3,6 +3,7 @@ fs.mkdirSync("public", { recursive: true });
 for (const file of [
   "assets",
   "index.html",
+  "language.js",
   "app.js",
   "shops.js",
   "join.js",

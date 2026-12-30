@@ -65,6 +65,7 @@ function showShop(i) {
   cancelSkeletonTimers();
   const s = shopAt(i),
     items = menuFor(s);
+  const canBuy = items.some((x) => x.price > 0);
   const active =
     account &&
     db.threads.some(
@@ -85,29 +86,31 @@ function showShop(i) {
     <button class="saveShop plain" aria-pressed="${savedList().includes(i)}" onclick="favorite(${i},this)">${icon("heart")}<span>Save shop</span></button></div>
     <section class=shopFront>
       <div class=shopIntro><div class=shopType>${emblem(s.cat)} ${cats[s.cat]} · ${esc(localName(s))}</div>
-      <h1>${esc(s.name)}</h1>${branch(s) ? "" : "<p>" + esc(s.desc) + "</p>"}
+      <h1 translate=no>${esc(s.name)}</h1>${branch(s) ? "" : "<p>" + esc(s.desc) + "</p>"}
       <div class=shopFacts><strong>${s.open === false ? "Orders paused" : isOpen(s) ? "Open now" : "Closed now"}</strong> · ${dist(s).toFixed(1)} km away${s.rating ? " · ★ " + s.rating : ""}</div><div class=deliveryLine>${services ? "Service area" : "Free delivery within"} ${esc(s.radius)} km ${s.hours ? " · " + esc(s.hours) : ""}</div></div>
       <img class=frontArt alt="" src="${photo(s)}">
     </section>
-    <div class=shopLayout><section class=shopMenu><div class=menuHead><h2>${services ? "Services" : s.cat === 8 || s.cat === 5 || s.cat === 2 ? "Menu" : "Products"}</h2>
+    <div class=shopLayout><section class=shopMenu><div class=menuHead><h2>${s.format === "profile" ? "About this shop" : s.format === "menu" ? "Menu" : services ? "Services" : s.cat === 8 || s.cat === 5 || s.cat === 2 ? "Menu" : "Products"}</h2>
     ${items.length ? `<label class=menuFind>${icon("search")}<input type=search aria-label="Search this shop" placeholder="Search this shop" oninput="findItem(this.value)"></label>` : ""}</div>
-    <p id=noItem hidden>No matches. Try another name or ask the shop in chat.</p><div class=menuItems>
+    <p id=noItem hidden>No matches. Try another name or ask the shop in chat.</p><div class="menuItems ${s.format === "text" ? "plainItems" : ""}">
     ${
       items
         .map(
-          ({ label, price }, j) => `<div class=product>
-    <img class=itemPhoto src="${esc(itemPhoto(s, label))}" alt="" loading="lazy" decoding="async" width="240" height="190">
-    <strong>${esc(label)}</strong>
-    <div class=buyLine><span class=itemPrice>₹${Number(price).toLocaleString("en-IN")}</span>
-    ${active ? "" : `<div class="quantity row" data-price="${esc(price)}"><button aria-label="Remove ${esc(label)}" onclick="quantity(${j},-1)">−</button><output>0</output><button aria-label="Add ${esc(label)}" onclick="quantity(${j},1)"><span>Add</span>+</button></div>`}</div></div>`,
+          (
+            { label, price },
+            j,
+          ) => `<div class=product data-name="${esc(label)}">
+    ${s.format === "text" ? "" : `<img class=itemPhoto src="${esc(media.get(s.mediaId)?.products?.[j] || itemPhoto(s, label))}" alt="" loading="lazy" decoding="async" width="240" height="190">`}
+    <strong translate=no>${esc(branch(s) ? productLabel(label) : label)}</strong>
+    <div class=buyLine><span class=itemPrice>${price ? "₹" + Number(price).toLocaleString("en-IN") : ""}</span>
+    ${!price ? btn("Ask for price", "askPrice(" + i + "," + j + ")", "soft") : active ? "" : `<div class="quantity row" data-item="${j}" data-price="${esc(price)}"><button aria-label="Remove ${esc(label)}" onclick="quantity(${j},-1)">−</button><output>0</output><button aria-label="Add ${esc(label)}" onclick="quantity(${j},1)"><span>Add</span>+</button></div>`}</div></div>`,
         )
-        .join("") ||
-      "<p>Ask the shop about availability and prices in chat.</p>"
+        .join("") || simpleDisplay(s)
     }
-    </div>${branch(s) ? "<small class=priceNote>Demo catalogue · Sample prices</small>" : ""}${extras(s)}</section>
+    </div>${branch(s) && items.length ? "<small class=priceNote>Demo catalogue · Sample prices</small>" : ""}${extras(s)}</section>
     <aside class=shopInfo>
-    ${items.length && !active ? `<div class=bagPaper><h2>${icon("shopping-basket")} Your selection</h2><div id=bagLines aria-live=polite></div></div>` : ""}
-    <div class=storeActions>${items.length && !active ? `<button class=primary id=review onclick="review(${i})"></button>` : ""}${chat}</div></aside></div>`;
+    ${canBuy && !active ? `<div class=bagPaper><h2>${icon("shopping-basket")} Your selection</h2><div id=bagLines aria-live=polite></div></div>` : ""}
+    <div class=storeActions>${canBuy && !active ? `<button class=primary id=review onclick="review(${i})"></button>` : ""}${chat}</div></aside></div>`;
   if ($("#review")) showBasket();
   scrollTo({ top: 0, behavior: "instant" });
 }
@@ -116,7 +119,11 @@ function findItem(value) {
   const words = value.trim().toLowerCase().split(/\s+/);
   let found = 0;
   document.querySelectorAll(".menuItems .product").forEach((row) => {
-    const label = row.querySelector("strong").textContent.toLowerCase();
+    const label = (
+      row.dataset.name +
+      " " +
+      row.querySelector("strong").textContent
+    ).toLowerCase();
     row.hidden = !words.every((word) => label.includes(word));
     if (!row.hidden) found++;
   });
@@ -127,7 +134,7 @@ function paintBag(total) {
   const lines = basket
     .map((qty, j) =>
       qty
-        ? `<div><span>${qty} × ${esc(items[j].label)}</span><b>₹${(qty * items[j].price).toLocaleString("en-IN")}</b></div>`
+        ? `<div><span>${qty} × ${esc(productLabel(items[j].label))}</span><b>₹${(qty * items[j].price).toLocaleString("en-IN")}</b></div>`
         : "",
     )
     .join("");
@@ -135,4 +142,17 @@ function paintBag(total) {
     ? lines +
       `<div class=subtotal><strong>Subtotal</strong><b>₹${total.toLocaleString("en-IN")}</b></div>`
     : "<p>Tap Add on an item to see your total here.</p>";
+}
+
+function askPrice(i, j) {
+  if (!account) return join(0, () => askPrice(i, j));
+  connect(i);
+  const input = $("#msg"),
+    label = menuFor(shopAt(i))[j].label;
+  if (input && !input.value) {
+    input.value = isHindi
+      ? label + " की कीमत क्या है?"
+      : "How much is " + label + "?";
+    input.focus();
+  }
 }

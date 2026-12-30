@@ -599,7 +599,7 @@ function extras(s) {
   const size = formatFileSize(data?.fileSize);
   const safeId = esc(s.mediaId || "");
   return (
-    (data?.images.length > 1
+    (data?.images.length > 0
       ? "<div class=gallery>" +
         data.images
           .map(
@@ -609,7 +609,7 @@ function extras(s) {
           .join("") +
         "</div>"
       : "") +
-    (data?.file
+    (data?.file && (isPdf || s.format !== "menu")
       ? `<button type="button" class="brochureBtn" onclick="openBrochure('${safeId}')">
           <span class="brochureIcon">${docIcon}</span>
           <span class="brochureCopy">
@@ -945,4 +945,13 @@ function isOpen(s, now = new Date()) {
     ? days.includes(day) && time >= start && time < end
     : (days.includes(day) && time >= start) ||
         (days.includes((day + 6) % 7) && time < end);
+}
+function simpleDisplay(s) {
+  const data = media.get(s.mediaId);
+  if (s.items?.length) return "";
+  if (data?.file) {
+    if (data.fileType === "application/pdf") return "";
+    return `<button class=menuPoster type=button onclick="openBrochure('${esc(s.mediaId)}')"><img alt="Menu" src="${esc(data.file)}"><span>Tap to enlarge</span></button>`;
+  }
+  return `<div class=justAsk>${emblem(0)}<strong>No items listed yet</strong><p>Send the shop a message to ask what’s available and how much it costs.</p></div>`;
 }

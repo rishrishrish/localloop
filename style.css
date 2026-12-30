@@ -6031,3 +6031,25 @@ body:has(.memberNav) .shopPage .shopInfo{bottom:calc(76px + env(safe-area-inset-
 .shopInfo #review{flex:1.6}
 .menuFind{gap:5px;padding:0 8px}
 }
+
+.justAsk{grid-column:1/-1;text-align:center;padding:24px 18px;background:#ffefc6;border-radius:18px;display:grid;justify-items:center;gap:8px}
+.justAsk svg{width:56px;height:56px}
+.justAsk p{margin:0;max-width:36ch;line-height:1.45}
+.menuPoster{grid-column:1/-1;display:grid;justify-items:center;gap:10px;width:100%;padding:0;background:none;color:#2449c6}
+.menuPoster img,.fileLook img{width:100%;max-height:420px;object-fit:contain;border-radius:14px}
+.shopPage .menuItems.plainItems{display:block}
+.shopPage .plainItems .product:not([hidden]),.previewItems:not(.pictureList)>div{flex-direction:row;align-items:center;border-bottom:1px solid #17284722;display:flex;justify-content:space-between;padding:14px 0;gap:12px}
+.plainItems .buyLine{margin:0;justify-content:flex-end;flex:none;max-width:55%}
+.plainItems .soft{font-size:14px}
+html[lang=hi] :is(h1,h2,h3,button,small,label,p,strong,span){letter-spacing:normal;line-height:1.42}
+html[lang=hi] .logo span{letter-spacing:-.06em}
+.langPick{font:700 14px/1.2 system-ui;color:#2449c6;padding:8px;background:#eef2ff;border-radius:10px;white-space:nowrap;min-height:36px}
+.siteNav .navUser{display:flex;gap:9px;align-items:center}
+@media(max-width:760px){
+header nav.siteNav.guestNav{grid-template-areas:"brand login signup" "location location language";grid-template-columns:1fr auto auto}
+header nav.siteNav.guestNav .langPick{grid-area:language;justify-self:end}
+header nav.siteNav.memberNav .navUser{gap:5px}
+header nav.siteNav.memberNav .loc{max-width:clamp(74px,27vw,140px)}
+.siteNav .langPick{font-size:12px;padding:6px}
+html[lang=hi] .navDock button{font-size:10px;white-space:normal}
+}

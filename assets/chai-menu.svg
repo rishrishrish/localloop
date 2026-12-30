@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 500">
+<rect width="520" height="500" fill="#ffedbb"/>
+<path fill="#164837" d="M0 0h520v151H0zM0 474h520v26H0z"/>
+<g fill="#fffaf0" font-family="Georgia,serif" font-weight="bold" font-size="46"><text x="36" y="94">Chai Corner</text></g>
+<g stroke="#ffcc66" fill="none" stroke-width="6" stroke-linecap="round"><path d="M387 73h65q0 45-33 45t-32-45ZM452 78q30 7-5 24M383 119h75M412 59q7-4 0-14t0-14M430 59q7-4 0-14"/></g>
+<path stroke="#e85d38" stroke-width="2" stroke-dasharray="5 6" d="M35 233h450M35 305h450M35 377h450"/>
+<g font-family="sans-serif" font-size="24" font-weight="bold" fill="#172847"><text x="36" y="207">Masala chai</text><text x="36" y="279">Ginger chai</text><text x="36" y="351">Bun maska</text><text x="36" y="423">Samosa</text><g x="484" text-anchor="end"><text x="484" y="207">₹35</text><text x="484" y="279">₹30</text><text x="484" y="351">₹60</text><text x="484" y="423">₹25</text></g></g></svg>

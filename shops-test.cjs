@@ -30,7 +30,7 @@ const { chromium } = require("playwright"),
     );
     const images = await p.evaluate(() =>
       db.shops
-        .filter(branch)
+        .filter((s) => branch(s) && !s.format)
         .flatMap((shop) =>
           menuFor(shop).map((item) => itemPhoto(shop, item.label)),
         ),
