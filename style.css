@@ -6066,3 +6066,31 @@ html[lang=hi] .navDock button{font-size:10px;white-space:normal}
 @media(max-width:760px){
   .chat form.compose button {flex-basis:44px; width:44px; min-width:44px; max-width:44px; height:44px}
 }
+
+body select,body .filters select,body .messages select.threadPicker{
+ appearance:none;-webkit-appearance:none;max-width:100%;min-width:0;padding-right:40px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' stroke='%232449c6' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 14px center;text-overflow:ellipsis
+}
+
+.messages details.threadPicker{position:relative;padding:0;background:#f2f5ff;color:#203f9b;z-index:4}
+.threadPicker summary{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;cursor:pointer;list-style:none}
+.threadPicker summary::-webkit-details-marker{display:none}
+.threadPicker summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 3px 4px 12px}
+.threadPicker[open] summary:after{transform:rotate(225deg);margin-bottom:-3px}
+.threadPicker>div{position:absolute;inset:100% 6px auto;background:white;padding:6px;border-radius:12px;box-shadow:0 10px 28px #14284930;max-height:32dvh;overflow:auto}
+.threadPicker button{display:block;text-align:left;font-size:13px;width:100%;padding:14px;white-space:normal;overflow-wrap:anywhere;background:white}
+.threadPicker button[aria-pressed=true],.threadPicker button:hover{background:#fff0c5}
+header nav.memberNav .navDock .nav-indicator{display:none}
+header nav.memberNav .navDock button.active{background:#f4f2ed;box-shadow:inset 0 -2px #ff5930}
+@media(min-width:961px){
+ header nav.memberNav{grid-template-columns:auto minmax(0,1fr) auto;gap:12px}
+ header nav.memberNav .navDock{max-width:100%;overflow:auto}
+ header nav.memberNav .navDock button{padding-inline:clamp(8px,1vw,16px)}
+}
+@media(max-width:960px){
+ header nav.memberNav .navDock button.active{background:#fffdf7;box-shadow:none;color:#172847}
+}
+@media(max-width:1100px){header nav.memberNav .workspaceBadge{display:none}}
+html[lang=hi] header nav button{letter-spacing:normal;line-height:1.45}
+.log .disclosure button{font-size:12px;min-height:32px;padding:5px 10px}
