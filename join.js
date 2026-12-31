@@ -184,6 +184,7 @@ function accountMenu() {
           ) +
           btn("Saved nearby", "reset();saved=true;render()", "", "heart")
         : "") +
+      (window.loopShared?btn(ll.labels("Account & chat keys","खाता और चैट कुंजियाँ"),"ll.recovery()","soft"):"")+
       btn("Sign out", "logout()", "plain"),
   );
 }
@@ -204,6 +205,7 @@ function join(r = owner, after = null, intent = "signup") {
  <form onsubmit="event.preventDefault();sendCode(this)"><label>Mobile number<div class=mobile>+91<input required type=tel autocomplete=tel-national inputmode=numeric pattern="[6-9][0-9]{9}" oninput="this.value=this.value.replace(/[^0-9]/g,'').replace(/^(91|0)(?=[6-9][0-9]{9}$)/,'').slice(0,10)" name=phone placeholder="10-digit mobile number" value="${phone}"></div></label>
  <small>${live ? "We’ll send an SMS verification code." : "Demo mode · Use a fictional Indian number. Your code appears here instead of an SMS."}</small><p id=problem role=alert></p><button class=primary>Get verification code</button></form>`,
   );
+  if(window.loopShared)dlg.querySelector("form").insertAdjacentHTML("beforebegin",btn(ll.labels("Sign in with passkey","पासकी से लॉग इन करें"),"ll.passkey('login',this)","soft"));
   syncRoleIndicator(true);
 }
 async function sendCode(form) {
@@ -257,7 +259,7 @@ async function checkCode(form) {
 function personal() {
   modal(
     "Your profile",
-    `<div class="verifiedLine">${emblem(role ? 0 : 1)}<div><strong>${"Customer"}</strong><small>Verified · +91 ${account.phone.slice(-10)}</small></div></div>
+    `<div class="verifiedLine">${emblem(role ? 0 : 1)}<div><strong>${"Customer"}</strong><small>${window.loopShared?ll.labels("Test number","परीक्षण नंबर"):"Verified"} · +91 ${account.phone.slice(-10)}</small></div></div>
  <form onsubmit="event.preventDefault();personalNext(this)">
  <label>Full name<input name=name autocomplete=name required maxlength=70 pattern=".*\\S.*" value="${esc(draft.name || "")}"></label>
  <label>Email ${role ? "" : "(optional)"}<input name=email autocomplete=email type=email ${role ? "required" : ""} value="${esc(draft.email || "")}"></label>
