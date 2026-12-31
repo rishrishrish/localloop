@@ -225,6 +225,15 @@ const hindi = {
 function tr(value) {
   if (!isHindi || !value) return value;
   const key = value.trim();
+  if (/^\d+ of \d+ shops shown$/.test(key)) return key.replace(/(\d+) of (\d+) shops shown/,"$2 में से $1 दुकानें दिखाई गईं");
+  if (/^Ask .+/.test(key) && !Object.hasOwn(hindi,key)) return key.slice(4)+" से पूछें";
+  if (/^(Today|Tomorrow), /.test(key)) return key.replace("Today","आज").replace("Tomorrow","कल");
+  if (/^Issue #\d+ · (Open|Resolved)$/.test(key)) return key.replace("Issue","समस्या").replace("Resolved","हल हो गई").replace("Open","खुली");
+  if (key.includes(" · ")) {
+    const parts=key.split(" · ").map(k=>Object.hasOwn(hindi,k)?hindi[k]:k.replace(/^(\d+) km$/,"$1 कि.मी."));
+    if(parts.join(" · ")!==key)return value.replace(key,parts.join(" · "));
+  }
+  if (/^(Add|Remove) .+/.test(key) && !Object.hasOwn(hindi,key)) return key.slice(key.indexOf(" ")+1)+(key.startsWith("Add ")?" जोड़ें":" हटाएँ");
   if (Object.hasOwn(hindi, key)) return value.replace(key, hindi[key]);
   return value
     .replace(
@@ -254,7 +263,9 @@ function tr(value) {
       (_, k) => (Object.hasOwn(hindi, k) ? hindi[k] : k) + " · ",
     );
 }
+const editedLabels=new WeakMap();
 function translateUI(node) {
+  if(node.nodeType===3 && editedLabels.get(node)===node.data)return;
   if (node.nodeType === 3) {
     if (
       !node.parentElement ||
@@ -607,3 +618,40 @@ if(isHindi) {
  const banner=document.querySelector("body > aside:first-of-type")
  if(banner) translateUI(banner)
 }
+
+Object.assign(hindi,{"Submitted for review":"समीक्षा के लिए भेजा गया","Indiranagar":"इंदिरानगर","Domlur":"डोमलूर","Ulsoor":"उल्सूर","Koramangala":"कोरमंगला"});
+
+Object.assign(hindi,{
+"Built for neighbourhood trade":"मोहल्ले की दुकानों के लिए",
+"Check availability or arrange delivery directly with the shop.":"सामान की उपलब्धता और डिलीवरी के बारे में सीधे दुकान से पूछें।",
+"Confirm and send":"पुष्टि करके भेजें","Deliver to":"डिलीवरी का पता","Items / service":"सामान या सेवा",
+"Order request":"ऑर्डर का अनुरोध","Order requested":"ऑर्डर का अनुरोध भेजा गया","Pick time":"समय चुनें","Time":"समय","Total":"कुल",
+"Your neighbourhood’s everyday shops, bakers, chemists, and services — just around the corner with direct chat and free 3 km delivery.":"अपने इलाके की दुकानों, बेकरी, दवा दुकानों और सेवा देने वालों से सीधे बात करें। 3 कि.मी. तक डिलीवरी मुफ़्त है।",
+"You’re caught up. Your next request will appear here.":"अभी कोई अनुरोध बाकी नहीं है। अगला अनुरोध यहाँ दिखेगा।",
+"© 2026 LocalLoop · Neighbourhood delivery prototype":"© 2026 LocalLoop · स्थानीय डिलीवरी का परीक्षण",
+"Neighbourhood delivery prototype":"स्थानीय डिलीवरी का परीक्षण","Completed":"पूरा हुआ"
+});
+// Apply admin display labels without changing stored option IDs or user input.
+function applyShopLabels(labels) {
+  const names=new Map();
+  for(const [key,label] of Object.entries(labels)) {
+    names.set(key,label);
+    if(isHindi && Object.hasOwn(hindi,key)) names.set(hindi[key],label);
+  }
+  if(!names.size)return;
+  const seen=editedLabels;
+  function apply(n){
+    if(n.nodeType===1){n.childNodes.forEach(apply);return}
+    if(n.nodeType!==3||seen.get(n)===n.data||!n.parentElement?.closest("button,option[value],.meta,.loc,.location,.cats,.tag,.ticker,small"))return;
+    if(n.parentElement.closest("script,style,textarea,.bubble,.title,[translate=no]"))return;
+    const value=n.data.split(" · ").map(k=>names.has(k.trim())?k.replace(k.trim(),()=>names.get(k.trim())):k).join(" · ");
+    if(value!==n.data){seen.set(n,value);n.data=value}
+  }
+  apply(document.body);
+  new MutationObserver(rs=>rs.forEach(r=>r.type==="characterData"?apply(r.target):r.addedNodes.forEach(apply))).observe(document.body,{subtree:true,childList:true,characterData:true});
+}
+
+Object.assign(hindi,{
+"1–5 photos, 5 MB each. Use fictional details only.":"1 से 5 फ़ोटो चुनें। हर फ़ोटो 5 एमबी तक हो। केवल काल्पनिक जानकारी दें।",
+"Both sides will see these details.":"ये जानकारी ग्राहक और दुकानदार दोनों को दिखेगी।"
+});
