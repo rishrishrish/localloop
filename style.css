@@ -6053,3 +6053,16 @@ header nav.siteNav.memberNav .loc{max-width:clamp(74px,27vw,140px)}
 .siteNav .langPick{font-size:12px;padding:6px}
 html[lang=hi] .navDock button{font-size:10px;white-space:normal}
 }
+
+/* The composer controls should never inherit a text button's intrinsic width. */
+.chat form.compose button {
+  flex: 0 0 46px; width: 46px; height: 46px; min-width: 46px; max-width: 46px;
+  box-sizing: border-box; padding: 0; border-radius: 50%; display: grid; place-items: center;
+}
+.chat form.compose button svg {width: 20px; height: 20px}
+.chat form.compose textarea {resize: none; min-width: 0}
+.chat .sendingMessage {opacity: .72}
+.chat .sendingMessage small {display:block; font-size:11px; color:inherit}
+@media(max-width:760px){
+  .chat form.compose button {flex-basis:44px; width:44px; min-width:44px; max-width:44px; height:44px}
+}
