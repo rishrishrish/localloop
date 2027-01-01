@@ -1931,7 +1931,7 @@ function inbox(keepTabs = false) {
   if (issue && !t.state) act = "";
   const switcher =
     list.length > 1
-      ? `<details class="threadPicker"><summary>${isHindi?"बातचीत बदलें":"Switch conversation"} · ${list.length}</summary><div>${list.map((a,n)=>`<button aria-pressed="${a.i===idx}" onclick="openThread(${a.i});this.closest('details').open=false"><strong>${title(a)}</strong> · ${esc(a.order?.ref || status(a))} · #${esc(a.remoteId?.slice(-5)||String(n+1))}</button>`).join("")}</div></details>`
+      ? `<details class="threadPicker"><summary>${isHindi?"बातचीत बदलें":"Switch conversation"} · ${list.length}</summary><div>${list.map((a,n)=>`<button aria-pressed="${a.i===idx}" onclick="openThread(${a.i});this.closest('details').open=false"><strong>${title(a)}</strong> · ${esc(a.order?.ref || status(a))} · #${esc(String(n+1))}</button>`).join("")}</div></details>`
       : "";
   main.insertAdjacentHTML(
     "beforeend",
