@@ -6094,3 +6094,10 @@ header nav.memberNav .navDock button.active{background:#f4f2ed;box-shadow:inset 
 @media(max-width:1100px){header nav.memberNav .workspaceBadge{display:none}}
 html[lang=hi] header nav button{letter-spacing:normal;line-height:1.45}
 .log .disclosure button{font-size:12px;min-height:32px;padding:5px 10px}
+
+.chat .disclosure summary{cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:36px;color:#344d71;font-weight:700;font-size:12px}
+.chat .disclosure summary::-webkit-details-marker{display:none}
+.chat .disclosure summary:after{content:"";height:6px;width:6px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;margin-bottom:4px}
+.chat .disclosure details[open] summary:after{transform:rotate(225deg);margin-bottom:-3px}
+.chat .disclosure details[open] button{display:block;margin:2px auto 6px;min-height:42px;color:#2144b5;background:#eaf0ff;border-radius:12px}
+dialog .stack>code{display:block;text-align:center;white-space:normal;word-break:normal;letter-spacing:.06em;background:#eff3ff;border:1px solid #d4ddfb;border-radius:14px;padding:16px;color:#182a50;font:700 16px/2 ui-monospace,monospace}
